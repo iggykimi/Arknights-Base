@@ -20,11 +20,12 @@ from .model import (
     GOLD_PER_DAY,
     LAYOUTS,
     MODELLED,
+    SUI,
+    DroneUse,
     Roster,
     Settings,
     dorm_aoe,
     dorm_st,
-    evaluate,
     fac_pct,
     hours,
     hr_pct,
@@ -33,7 +34,7 @@ from .model import (
     tp_result,
     unlocked,
 )
-from .optimize import Plan, build_plan
+from .optimize import Plan, build_plan, evaluate_plan
 from .roster import load_roster
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,6 +52,21 @@ def main() -> None:
     ap.add_argument("--office-level", type=int)
     ap.add_argument("--exp-weight", type=float, help="LMD worth of 1 EXP (default 1)")
     ap.add_argument("--gold-facs", type=int, help="fix the Gold FACs per shift")
+    ap.add_argument(
+        "--switch-recipes",
+        action="store_true",
+        help="allow a different Gold/EXP factory split between shifts",
+    )
+    ap.add_argument(
+        "--no-fiammetta",
+        action="store_true",
+        help="do not use Fiammetta to run one operator in both shifts",
+    )
+    ap.add_argument(
+        "--gold-burn",
+        type=float,
+        help="extra gold bars/day to burn from existing depot stockpile (default 0)",
+    )
     args = ap.parse_args()
 
     require_workbook(args.excel)  # before the downloads, so a missing file fails fast
@@ -63,8 +79,17 @@ def main() -> None:
                 raise SystemExit(f"{user}: {e}") from e
             print(f"{user}: {n} operadores de Krooster")
     skills, names = all_skills(args.excel, args.cache)
-    overrides = {k: v for k in ("layout", "office_level", "exp_weight", "gold_facs")
-                 if (v := getattr(args, k)) is not None}  # fmt: skip
+    overrides: dict = {
+        k: v
+        for k in ("layout", "office_level", "exp_weight", "gold_facs")
+        if (v := getattr(args, k)) is not None
+    }
+    if args.switch_recipes:
+        overrides["fixed_recipes"] = False
+    if args.no_fiammetta:
+        overrides["use_fiammetta"] = False
+    if args.gold_burn is not None:
+        overrides["gold_stockpile_burn"] = args.gold_burn
     for user in users:
         folder = PLAYERS / user
         settings = replace(player_settings(folder), **overrides)
@@ -73,7 +98,7 @@ def main() -> None:
         write_skills(r, folder / "skills_owned.csv")
         text = render_plan(plan, r, facility_rows(plan, r), user)
         (folder / "base_plan.md").write_text(text, encoding="utf-8", newline="\n")
-        a, b = (evaluate(sh, r, plan.context(sh, r)) for sh in (plan.a, plan.b))
+        a, b = evaluate_plan(plan, r)
         day = f"{(a.lmd + b.lmd) / 2:,.0f} LMD + {(a.exp + b.exp) / 2:,.0f} EXP al día"
         print(f"{user}: {day.replace(',', '.')} -> {folder / 'base_plan.md'}")
 
@@ -142,15 +167,7 @@ def facility_rows(plan: Plan, r: Roster) -> list[dict]:
             )
         for i, team in enumerate(shift.tps, 1):
             t = tp_result(team, r, ctx)
-            row(
-                f"TP{i}",
-                team,
-                "LMD",
-                (1 + t.pct / 100) * t.mult * 100 - 100,
-                t.lmd,
-                "LMD",
-                "TP",
-            )
+            row(f"TP{i}", team, "LMD", t.effective_pct, t.lmd, "LMD", "TP")
         for i, op in enumerate(shift.pps, 1):
             row(f"PP{i}", (op,), "drones", pp_pct(op, r, ctx), 0, "", "PP")
         if shift.rr:
@@ -173,8 +190,45 @@ def _shift_table(rows: list[dict], name: str) -> list[str]:
     return out
 
 
+def _describe_drones(drones: DroneUse, tps: list[tuple[str, ...]], r: Roster, ctx) -> str:
+    """Human-readable breakdown of where a shift's drones go."""
+    total = sum(drones.tp) + drones.gold_fac + drones.exp_fac
+    if total < 1e-4:
+        return "sin drones necesarios"
+    parts = []
+    for i, (days, team) in enumerate(zip(drones.tp, tps), 1):
+        if days > 1e-3:
+            tr = tp_result(team, r, ctx)
+            share = round(days / total * 100)
+            lmd = f"{days * tr.drone_lmd:,.0f}".replace(",", ".")
+            label = f"TP{i} ({', '.join(team)})"
+            parts.append(f"{label} ({share}%, +{lmd} LMD)" if share < 99 else f"{label} (+{lmd} LMD)")
+    if drones.gold_fac > 1e-3:
+        share = round(drones.gold_fac / total * 100)
+        bars = drones.gold_fac * GOLD_PER_DAY
+        parts.append(
+            f"Gold FAC ({share}%, +{bars:.1f} barras/día)"
+            if share < 99
+            else f"Gold FAC (+{bars:.1f} barras/día)"
+        )
+    if drones.exp_fac > 1e-3:
+        share = round(drones.exp_fac / total * 100)
+        exp = f"{drones.exp_fac * EXP_PER_DAY:,.0f}".replace(",", ".")
+        parts.append(
+            f"EXP FAC ({share}%, +{exp} EXP/día)" if share < 99 else f"EXP FAC (+{exp} EXP/día)"
+        )
+    return " + ".join(parts)
+
+
 def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
     s = plan.settings
+    a_out, b_out = evaluate_plan(plan, r)
+    daily_lmd = (a_out.lmd + b_out.lmd) / 2
+    daily_exp = (a_out.exp + b_out.exp) / 2
+    daily_gold_made = (a_out.gold_made + b_out.gold_made) / 2
+    daily_gold_need = (a_out.gold_needed + b_out.gold_needed) / 2
+    gold_stalled = daily_gold_need > daily_gold_made + s.gold_stockpile_burn + 0.5
+
     lines = [
         f"# Plan de base de {user} ({s.layout[0]}-{s.layout[1]}-{s.layout[2]})",
         "",
@@ -187,13 +241,32 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
         ),
         "",
         (
-            "Los dos turnos se eligen a la vez para rotar cada 12 h; el A es el que más "
-            "produce. «Horas» es lo que aguanta el "
-            "operador que antes se queda sin moral (24 de moral, CC lvl 5)."
+            "Los dos turnos se eligen a la vez para rotar cada 12 h con depósito de oro "
+            "compartido; el A es el que más produce. «Horas» es lo que aguanta el operador que "
+            "antes se queda sin moral (24 de moral, CC lvl 5)."
+        ),
+        "",
+        "## Resumen diario",
+        "",
+        f"- **LMD/día:** {daily_lmd:,.0f}".replace(",", "."),
+        f"- **EXP/día:** {daily_exp:,.0f}".replace(",", "."),
+        f"- **Total (LMD + EXP):** {daily_lmd + daily_exp * s.exp_weight:,.0f}".replace(",", "."),
+        f"- **Oro (media 24 h):** {daily_gold_made:.1f} barras/día fabricadas, "
+        f"{daily_gold_need:.1f} pedidas por los TP (depósito compartido entre turnos)"
+        + (
+            f" — quemando {s.gold_stockpile_burn:.1f} barras/día del depósito acumulado"
+            if s.gold_stockpile_burn > 0
+            else ""
         ),
     ]
-    for name, shift in (("A", plan.a), ("B", plan.b)):
-        out = evaluate(shift, r, plan.context(shift, r))
+    if plan.fiammetta_target:
+        lines.append(
+            f"- **Fiammetta:** refresca la moral de **{plan.fiammetta_target}** cada 12 h "
+            "para trabajar en ambos turnos."
+        )
+
+    for name, shift, out in (("A", plan.a, a_out), ("B", plan.b, b_out)):
+        ctx = plan.context(shift, r)
         lines += ["", f"## Turno {name}", "", *_shift_table(rows, name), ""]
         lines += [
             f"- **LMD/día:** {out.lmd:,.0f}".replace(",", "."),
@@ -201,11 +274,14 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
             f"- **Oro:** {out.gold_made:.1f} barras/día fabricadas, "
             f"{out.gold_needed:.1f} pedidas por los TP (drones incluidos)"
             + (
-                " — los TP podrían vender más; el LMD ya cuenta solo el oro fabricado"
-                if out.gold_needed > out.gold_made + 0.5
+                " — los TP podrían vender más; el LMD ya cuenta solo el oro disponible"
+                if gold_stalled
                 else ""
             ),
-            f"- **Drones:** +{out.drone_pct:.0f}% de recuperación, al TP que más LMD da",
+            (
+                f"- **Drones:** +{out.drone_pct:.0f}% de recuperación -> "
+                f"{_describe_drones(out.drones, shift.tps, r, ctx)}"
+            ),
         ]
         short = [x for x in rows if x["turno"] == name and x["horas_min"] < 12]
         if short:
@@ -215,13 +291,22 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
     lines += ["", "## Fijos", ""]
     lines.append(f"- **TR (entrenador):** {plan.trainer or '—'}")
     lines.append(f"- **WS:** {plan.workshop or '—'}")
-    for i, (aoe, st) in enumerate(plan.dorms, 1):
-        parts = []
+    # Assign dorm extras and Fiammetta to distinct dormitories for display (matching Plan._dorm_groups).
+    dorm_slots: list[list[str]] = [[] for _ in range(4)]
+    sui_count = len(SUI & (plan.a.operators() | plan.b.operators() | {o for p in plan.dorms for o in p if o}))
+    for i, (aoe, st) in enumerate(plan.dorms[:4]):
         if aoe:
-            parts.append(f"{aoe} (+{dorm_aoe(aoe, r, s):.2f} AoE)")
+            dorm_slots[i].append(f"{aoe} (+{dorm_aoe(aoe, r, s, sui_count):.2f} AoE)")
         if st:
-            parts.append(f"{st} (+{dorm_st(st, r):.2f} ST)")
-        lines.append(f"- **DORM{i}:** {' + '.join(parts) or '—'}; 3 plazas para descansar")
+            dorm_slots[i].append(f"{st} (+{dorm_st(st, r):.2f} ST)")
+    for i, op in enumerate(plan.dorm_extras):
+        dorm_slots[i % 4].append(f"{op} (pasivo base)")
+    if plan.fiammetta_target:
+        idx = min(range(4), key=lambda i: len(dorm_slots[i]))
+        dorm_slots[idx].append(f"Fiammetta (refresca a {plan.fiammetta_target})")
+    for i, parts in enumerate(dorm_slots, 1):
+        free_slots = max(0, 5 - len(parts))
+        lines.append(f"- **DORM{i}:** {' + '.join(parts) or '—'}; {free_slots} plazas para descansar")
     lines.append("- **Activity Room:** cualquiera; solo da confianza, no produce.")
 
     lines += ["", "## Supuestos", ""]
@@ -230,14 +315,25 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
             f"- Instalaciones a nivel máximo, DORMs a lvl 5 ({s.dorm_levels} niveles), "
             f"Office lvl {s.office_level}, ambiente >4k (+15% RR)."
         ),
-        f"- 1 EXP vale {s.exp_weight:g} LMD (con 1, CE-5 y LS-5 dan lo mismo por cordura).",
+        f"- 1 EXP vale {s.exp_weight:g} LMD (con 1, CE-6 y LS-6 dan lo mismo por cordura).",
         (
             "- Pedidos lvl 3: 30/50/20% de 2/3/4 oros, 500 LMD por oro (TP!E45). "
-            "Proviso E2 ×1.5517 (TP!J193); Closure: 1200 LMD por 2 oros en 144 min (NEW!F23)."
+            "Proviso E2 ×1.5517 (TP!J193); Closure: 1200 LMD por 2 oros en 144 min (NEW!F23); "
+            "Tequila suma LMD sin gastar oro extra (TP!B25)."
         ),
         (
-            "- Drones: uno cada 6 min y 3 min de trabajo cada uno (datos del juego), medio "
-            "día de TP con +0% de recuperación; cada 10% más ≈ 5% (PP!B5). Todos a un TP."
+            "- Drones: uno cada 6 min y 3 min de trabajo BASE cada uno (`laborRecoverTime` y "
+            "`tradingReduceTimeUnit`/`manufactReduceTimeUnit`), +50% aditivo con +0% de "
+            "recuperación; cada +10% ≈ +5% (PP!B5). No se multiplican por la velocidad del TP "
+            "(solo por multiplicadores de pedido) y pueden ir a TP, Gold FAC o EXP FAC."
+        ),
+        (
+            "- Depósito de oro compartido entre Turno A y Turno B"
+            + (
+                "; mismo reparto de fábricas Gold/EXP en ambos turnos (sin cambiar recetas cada 12 h)."
+                if s.fixed_recipes
+                else "."
+            )
         ),
         "- Rampas (Ceobe, Fang, Kroos, Ines, Spuria): media de las primeras 12 h, como el Excel.",
         "- Greyy Alter: 23% (+1% por cada 10 de capacidad de drones; 235 en EN, PP!B65).",

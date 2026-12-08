@@ -104,6 +104,9 @@ class Skill:
     sheet: str
     cell: str
     section: str
+    slot: int | None = None  # in-game buffChar slot index (0, 1, ...) when known
+    rarity: int = 0  # operator stars (1-6) from game data when known
+    game_self_md: float | None = None  # unconditional self MD from game data when known
 
 
 _HEAD = re.compile(r"^E(\d)((?:[/+]\d)*)(?: (?:lvl )?(\d+))?: (.*)$", re.DOTALL)

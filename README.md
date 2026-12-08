@@ -10,8 +10,8 @@ In the game Arknights, each player owns a few hundred characters called operator
 operators, and the base is usually run in two 12-hour shifts, because operators get tired and must
 rest in the dormitories. Many operators have a base skill that raises the output of the room they
 work in, often only next to certain partners. Factories make either gold or EXP. Trading posts turn
-gold into LMD, the game's currency. Power plants speed up drones, which make one trading post
-faster. A factory that makes EXP is a factory that makes no gold, so
+gold into LMD, the game's currency. Power plants speed up drones, which add base work time to
+trading posts or factories. A factory that makes EXP is a factory that makes no gold, so
 the base trades EXP against LMD.
 
 That makes it an assignment problem with interactions. In a roster of 293 operators, 53 have a
@@ -40,20 +40,22 @@ posts, 4 factories, 3 power plants). Figures are per day with the two shifts rot
 
 | Player | Operators | LMD/day | EXP/day | Shift A | Shift B |
 |---|---|---|---|---|---|
-| iggykimi | 293 | 69,856 | 8,200 | 65,078 LMD + 16,400 EXP | 74,633 LMD |
-| chiro10 | 272 | 65,043 | 8,000 | 61,910 LMD + 16,000 EXP | 68,175 LMD |
+| iggykimi | 293 | 48,274 | 33,131 | 50,676 LMD + 35,063 EXP | 45,872 LMD + 31,200 EXP |
+| chiro10 | 272 | 46,900 | 29,284 | 50,676 LMD + 29,068 EXP | 43,123 LMD + 29,500 EXP |
 
-In both plans the trading posts sell all the gold the factories make (116.0 of 116.0 bars a day in
-iggykimi's shift A, 149.3 of 149.3 in shift B). The best trading post is iggykimi's Proviso team in
-shift B at +176.2%. Each plan takes about 4 minutes to build.
+Both plans converge on a fixed 2 Gold + 2 EXP factory split (no 12 h recipe switching) and sell
+100% of the gold manufactured across the 24 h cycle (87.0 of 87.0 bars/day for iggykimi, 88.1 of
+88.1 for chiro10). For iggykimi, the MILP uses Fiammetta to run Closure in both shifts (converting
+gold at 600 LMD/bar) and sends drones to Gold and EXP factories. Each plan takes about 2 minutes to
+build.
 
 The chart compares the plan with a greedy baseline. The greedy plan keeps the same control center,
 power plants, reception and HR office, and refills only factories and trading posts: shift A first,
 taking the best remaining team each time, with a bar of gold valued at 500 LMD. For iggykimi the
-greedy plan puts gold in all four factories of both shifts. Its LMD is only 0.4% lower, so the
-gold from the fourth factory in shift A mostly goes unsold. The MILP makes EXP there instead, for
-+12.2% in total. For chiro10 the gap is +0.9%. The script is [`scripts/figures.py`](scripts/figures.py) and the
-numbers are in [`docs/figures/results.json`](docs/figures/results.json).
+greedy plan puts gold in all four factories of both shifts, producing far more gold than the trading
+posts can sell. The MILP runs 2 Gold + 2 EXP and allocates drones across factories instead, for
++36.8% in total (+14.3% for chiro10). The script is [`scripts/figures.py`](scripts/figures.py) and
+the numbers are in [`docs/figures/results.json`](docs/figures/results.json).
 
 ## How it works
 
@@ -88,60 +90,71 @@ There are three sources:
 
 Gold: 20 bars at +0% (72 min per bar). EXP: 8,000 (Tactical Battle Record, 1,000 EXP in 3 h).
 Trading posts: orders of 2, 3 and 4 gold at 30, 50 and 20%, 500 LMD per gold. Proviso raises the LMD
-of each order by ×1.55 on average, and Closure replaces them with her own (1,200 LMD for 2 gold in
-144 min).
+of each order by ×1.55 on average, Closure replaces them with her own (1,200 LMD for 2 gold in
+144 min), and Tequila's bonus LMD on 4-gold orders consumes no extra gold.
 
-Drones: one every 6 min plus whatever the power plants add, each worth 3 min of work
-(`laborRecoverTime` and `tradingReduceTimeUnit` in the game data), all sent to one trading post.
-With no bonus they add half a day to that post, and they need gold too. If the trading posts ask for
-more gold than the factories make, they sell less.
+Drones: one every 6 min plus whatever the power plants add, each worth 3 min of **base** work time
+(`laborRecoverTime` and `tradingReduceTimeUnit`/`manufactReduceTimeUnit` in the game data). With no
+power-plant bonus they add +50% additive base productivity: they scale with order-value multipliers
+(Proviso, Closure, Tequila) but not with operator speed %, and can be spent in trading posts, gold
+factories or EXP factories.
 
 ### Rules
 
-A skill only counts if the operator has reached its elite and level. Buffs of the same kind do not
-stack: only the highest applies. Proviso does not work with Tequila or with operators who improve
-orders. Ramps ("+20%, rising 1% per hour") count as their 12 h mean, as the guide does.
+A skill only counts if the operator has reached its elite and level (deduplicated per in-game buff
+slot). Buffs of the same kind do not stack: only the highest applies. Proviso does not work with
+Tequila or with operators who improve orders. Ramps ("+20%, rising 1% per hour") count as their
+12 h mean, as the guide does.
 
 ### Optimisation
 
 Factories and trading posts of both shifts are chosen together in one mixed-integer linear program
 (`scipy.optimize.milp`, HiGHS):
 
-- One binary variable per candidate team and shift; each operator works in one place at most.
-- Each shift sells only the gold it makes: LMD sold is a continuous variable, bounded by the trading
-  post's capacity and by the shift's gold.
-- Each trading-post team has a twin that takes the shift's drones (at most one per shift), so
-  choosing which post gets them stays linear.
+- One binary variable per candidate team and shift; each operator works in one place at most (when
+  Fiammetta is owned and enabled, the MILP may pick one operator to work both shifts, refreshed in a
+  dormitory every 12 h).
+- Both shifts share one Pure Gold depot: total gold sold across the 24 h rotation is bounded by
+  total gold manufactured (plus any optional stockpile burn). By default both shifts use the same
+  Gold/EXP factory split so recipes do not have to be switched every 12 h.
+- Drones are continuous base-day variables allocated freely across trading posts, gold factories and
+  EXP factories within each shift's drone budget.
 - Candidates: the 20 best teams of each operator, in three layers. Each layer is computed without the
   members of the previous layer's best teams, so shift B still has teams left without shift A's
   stars.
 
-Power plants, control center (CC), reception room and HR office are chosen around that core, and the
-whole repeats for up to six rounds from two starting points. The CCs of both shifts are chosen
-together, so a band like Ave Mujica is not split across shifts. The best plan seen is kept.
+Power plants (evaluating both shift priority orders), control center (CC), reception room, HR office
+and dormitory base-count helpers (Elite Ops for Mantra, Vigil for Bellone, Durins for Pozëmka) are
+chosen around that core, and the whole repeats for up to six rounds from two starting points. The
+CCs of both shifts are chosen together, so a band like Ave Mujica is not split across shifts. The
+best plan seen is kept.
 
 Putting the CC inside the integer program is exact, but it was tried and gave worse plans: HiGHS
 could not close the gap within the time limit. Free CC slots go first to operators who speed up clues
-or HR, then to those who reduce morale drain. Morale is not optimised; the planner only checks that
-each operator lasts their shift.
+or HR (counting Wiš'adel's Ines buff only in Ines's shift), then to those who reduce morale drain
+(respecting the non-stacking comparison rule between Wiš'adel E2 and Młynar E2). Morale is not
+optimised; the planner only checks that each operator lasts their shift.
 
 ## Validation
 
 The tests check the model against sources other than the code itself. They use frozen copies of the
 rosters (`tests/data/`), so a new promotion does not break them.
 
-Against the game. For each operator and room, the % the model uses equals the game's (about 100
-combinations), and every number read from the guide appears in the game's skill text. Drones come
-from `building_data.json`: 240 a day, 3 min of work each.
+Against the game. For every owned operator in both rosters (and every operator at E2 across
+`building_data.json`), the %, CAP, dorm recovery and self morale drain the model uses match the
+game's exact buff-slot rules, and every number read from the guide appears in the game's skill text.
+Drones come from `building_data.json`: 240 a day, 3 min of additive base work each (verified at
++0% and +100% TP speed, Proviso and Closure).
 
 Against the guide. The model reproduces the team results the workbook publishes: Mizuki + 2 Standard
-+90%, Proviso with two 30% workers +153.79%, Shamare +110.08%, Bubble +90–95%, Dorothy +95%, Penguin
-Logistics +100%, Exusiai Alter + Archetto + Lemuen +115%, Reserve A1 +70–85%, and the reception room
-pairs.
++90%, Proviso with two 30% workers +153.79%, Shamare +110.08% (with exact gold consumption),
+Bubble +90–95%, Dorothy +95%, Automation +140–145%, Penguin Logistics +100%, Exusiai Alter +
+Archetto + Lemuen +115%, Pozëmka +30–35%, Bellone +30–40%, Bryophyta/Thorns Alter/Nasti, Reserve A1
++70–85%, and the reception room pairs.
 
 Against the rosters. Every owned operator has skills (Krooster writes "Varkáris" and the guide
-"Valkáris": the old text parser dropped her without a warning), no operator is in two places, both
-shifts fill every room, and every name in the rules exists.
+"Valkáris": the old text parser dropped her without a warning), no operator works in two places
+without Fiammetta, both shifts fill every room, and every name in the rules exists.
 
 Two numbers exist only in the guide and cannot be checked against the game: Closure's order values
 (NEW!F23) and Exusiai Alter triggering Lemuen's +25% (TP!B241).
@@ -155,8 +168,6 @@ Two numbers exist only in the guide and cannot be checked against the game: Clos
   Perception Information teams, and clue bias.
 - Assumptions: rooms at max level, dormitories at level 5, ambience >4k, EN server (235 drone
   capacity).
-- Morale hours can come out slightly short: if the guide repeats a skill on two sheets (Almond), its
-  morale cost is added twice. This only affects the "Horas" (hours) column.
 
 ## Usage
 
@@ -190,12 +201,19 @@ that run only:
 
 - `layout` (`--layout 243|252|333|342`): number of trading posts, factories and power plants.
   Default 243.
-- `office_level` (`--office-level N`): affects Entelechia and Mr.Nothing. Default 3.
-- `exp_weight` (`--exp-weight X`): how many LMD 1 EXP is worth. Default 1, since CE-5 and LS-5 give
-  the same per sanity.
+- `office_level` (`--office-level N`): affects Entelechia, Windscoot, Minimalist and Mr.Nothing.
+  Default 3.
+- `exp_weight` (`--exp-weight X`): how many LMD 1 EXP is worth. Default 1, since CE-6 and LS-6 give
+  the same per sanity (10,000 for 36 sanity).
 - `gold_facs` (`--gold-facs N`): fixes how many factories make gold in each shift. For a specific
   gold/EXP split, use this rather than raising `exp_weight`: with a fixed value per resource the
   optimiser goes to the extremes.
+- `fixed_recipes` (`--switch-recipes` to disable): keep the same Gold/EXP factory split in both
+  shifts so you do not switch factory recipes every 12 h. Default `true`.
+- `use_fiammetta` (`--no-fiammetta` to disable): when Fiammetta is owned, allow the solver to run
+  one operator in both shifts via a 12 h Dormitory morale swap. Default `true`.
+- `gold_stockpile_burn` (`--gold-burn X`): extra gold bars/day drawn from an existing depot surplus
+  (e.g. `25` while burning down a stockpile with drones on Proviso). Default `0`.
 
 `python -m riic.promotions <user>` estimates how much the base would gain from promoting each
 operator (takes over an hour). `python scripts/figures.py` rebuilds the figures above.

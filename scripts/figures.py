@@ -31,7 +31,7 @@ from riic.__main__ import PLAYERS, player_settings
 from riic.excel import WORKBOOK, require_workbook
 from riic.gamedata import all_skills
 from riic.model import LMD_PER_GOLD, Roster
-from riic.optimize import _teams, all_assigned, build_plan, plan_value
+from riic.optimize import _teams, all_assigned, build_plan, evaluate_plan
 from riic.roster import load_roster
 
 OUT = ROOT / "docs" / "figures"
@@ -77,7 +77,7 @@ def greedy(plan, r: Roster):
 
 def daily(plan, r: Roster, shifts) -> dict:
     """LMD and EXP per day over the 12 h A/B rotation."""
-    a, b = (plan_value(plan, r, sh) for sh in shifts)
+    a, b = evaluate_plan(replace(plan, a=shifts[0], b=shifts[1]), r)
     return {"lmd": round((a.lmd + b.lmd) / 2), "exp": round((a.exp + b.exp) / 2)}
 
 
@@ -330,8 +330,8 @@ def base_svg(plan: dict, player: str, shift: str, t: dict) -> str:
 
     y = top + block + 28
     made, sold = (f"{float(g):.0f}" for g in plan["gold"])
-    text(20, y, f"Bars show each room's skill bonus on a 0–150% scale. The factories make {made} gold "
-         f"bars a day and the trading posts sell {sold}.", 12, "muted")  # fmt: skip
+    text(20, y, f"Bars show each room's skill bonus on a 0–150% scale. In this shift the factories "
+         f"make {made} gold bars a day and the trading posts use {sold} (shared depot).", 12, "muted")  # fmt: skip
     text(20, y + 18, f"Power plants speed up drones by {plan['drones']}%. Dormitories list the "
          "two operators whose skills restore morale.", 12, "muted")  # fmt: skip
     h = y + 30

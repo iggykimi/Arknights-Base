@@ -15,8 +15,8 @@ from . import optimize
 from .__main__ import PLAYERS, player_settings
 from .excel import WORKBOOK, require_workbook
 from .gamedata import all_skills, download, rarities
-from .model import MODELLED, Roster
-from .optimize import Plan, build_plan, plan_value
+from .model import _BETTER_ORDERS, MODELLED, Roster
+from .optimize import Plan, build_plan, evaluate_plan
 from .roster import load_roster
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,9 +32,11 @@ def max_elite(stars: int) -> int:
 
 def daily(r: Roster, plan: Plan) -> tuple[float, float, dict[str, str]]:
     """(LMD, EXP) per day over a 12 h A/B rotation, and where each operator works."""
-    a, b = plan_value(plan, r, plan.a), plan_value(plan, r, plan.b)
+    a, b = evaluate_plan(plan, r)
     where = {o: f"turno A {_place(plan.a, o)}" for o in plan.a.operators()}
-    where |= {o: f"turno B {_place(plan.b, o)}" for o in plan.b.operators()}
+    for o in plan.b.operators():
+        place_b = f"turno B {_place(plan.b, o)}"
+        where[o] = f"{where[o]} + {place_b}" if o in where else place_b
     return (a.lmd + b.lmd) / 2, (a.exp + b.exp) / 2, where
 
 
@@ -62,7 +64,11 @@ def candidates(r: Roster, stars: dict[str, int]):
                 if s.operator == op
                 and s.facility in PRODUCTIVE
                 and o.elite < s.elite <= target
-                and (s.effect or op in MODELLED.get(s.facility, ()))
+                and (
+                    s.effect
+                    or op in MODELLED.get(s.facility, ())
+                    or (s.facility == "TP" and bool(_BETTER_ORDERS.search(s.text)))
+                )
             ]
             if any(s.elite == target for s in new):
                 out.append((op, target, new))
@@ -122,7 +128,7 @@ def main() -> None:
         "# Promociones que merecen la pena para la base",
         "",
         (
-            f"Generado con `python -m riic.promotions {args.user}`.Cada fila rehace el plan entero (turnos A y B) "
+            f"Generado con `python -m riic.promotions {args.user}`. Cada fila rehace el plan entero (turnos A y B) "
             "con ese operador promocionado y compara con el plan actual, que sigue siendo una "
             "opción. Ganancia = LMD + EXP por día con rotación de 12 h; por debajo de "
             f"{TIE}, «(nada)»."

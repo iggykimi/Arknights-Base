@@ -1,85 +1,85 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="880" height="558" viewBox="0 0 880 558" role="img" aria-labelledby="title desc" font-family="system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
 <title id='title'>iggykimi's base, shift A</title>
-<desc id='desc'>Control center: Paprika, Mon3tr, Civilight Eterna, Yahata Umiri, Wiš'adel; Factory 1: Dorothy, Purestream, Spot (Gold +105.0%); Factory 2: Gravel, Haze, Totter (Gold +97.5%); Factory 3: Bena, Bubble, Ceobe (Gold +77.8%); Factory 4: Crownslayer, Tragodia, Vigna (EXP +105.0%); Trading post 1: Mitm, Shamare, Tequila (LMD +120.1%); Trading post 2: Archetto, Closure, Quartz (LMD +126.8%); Power plant 1: Greyy (Drones +25.0%); Power plant 2: Indigo (Drones +20.0%); Power plant 3: Liskarm (Drones +20.0%); Reception: Typhon, Vigil (Clues +120.0%); HR office: Haruka (Recruiting +60.0%); Training room: Logos; Workshop: Kal'tsit Alter; Dormitory 1: Entelechia, Conviction; Dormitory 2: Durin, Gracebearer; Dormitory 3: Lumen, Saileach; Dormitory 4: Ambriel, Czerny.</desc>
+<desc id='desc'>Control center: Amiya, Kal'tsit, Togawa Sakiko, Wakaba Mutsumi, Misumi Uika; Factory 1: Gravel, Kroos, Spot (Gold +95.5%); Factory 2: Bena, Bubble, Totter (Gold +76.5%); Factory 3: Jessica, Mizuki, Vanilla (EXP +95.0%); Factory 4: Ceobe, Noir Corne, Vermeil (EXP +90.8%); Trading post 1: Lappland, Proviso, Texas (LMD +171.6%); Trading post 2: Closure, Hoederer, Mantra (LMD +122.1%); Power plant 1: Greyy Alter (Drones +28.0%); Power plant 2: Blaze Alter (Drones +25.0%); Power plant 3: Goldenglow (Drones +25.0%); Reception: Ch'en Alter 2, Ines (Clues +125.5%); HR office: Penance (Recruiting +55.0%); Training room: Logos; Workshop: Kal'tsit Alter; Dormitory 1: Entelechia, Conviction; Dormitory 2: Durin, Gracebearer; Dormitory 3: Lumen, Saileach; Dormitory 4: Ambriel, Czerny.</desc>
 <text x="20" y="102" font-size="12" fill="#59636e">Build slots</text>
 <rect x="20.5" y="112.5" width="155" height="135" rx="6" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70" stroke-opacity="0.7"/>
 <text x="32" y="134" font-size="13" fill="#1f2328" font-weight="600">Factory 1</text>
-<text x="164" y="134" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+105%</text>
-<text x="32" y="152" font-size="12" fill="#59636e">41 gold bars a day</text>
+<text x="164" y="134" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+96%</text>
+<text x="32" y="152" font-size="12" fill="#59636e">39 gold bars a day</text>
 <rect x="32" y="161" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="32" y="161" width="92.4" height="4" rx="2" fill="#1f8a70"/>
-<text x="32" y="188" font-size="13" fill="#1f2328">Dorothy</text>
-<text x="32" y="206" font-size="13" fill="#1f2328">Purestream</text>
+<rect x="32" y="161" width="84.5" height="4" rx="2" fill="#1f8a70"/>
+<text x="32" y="188" font-size="13" fill="#1f2328">Gravel</text>
+<text x="32" y="206" font-size="13" fill="#1f2328">Kroos</text>
 <text x="32" y="224" font-size="13" fill="#1f2328">Spot</text>
 <rect x="186.5" y="112.5" width="155" height="135" rx="6" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70" stroke-opacity="0.7"/>
 <text x="198" y="134" font-size="13" fill="#1f2328" font-weight="600">Factory 2</text>
-<text x="330" y="134" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+98%</text>
-<text x="198" y="152" font-size="12" fill="#59636e">40 gold bars a day</text>
+<text x="330" y="134" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+76%</text>
+<text x="198" y="152" font-size="12" fill="#59636e">35 gold bars a day</text>
 <rect x="198" y="161" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="198" y="161" width="86.2" height="4" rx="2" fill="#1f8a70"/>
-<text x="198" y="188" font-size="13" fill="#1f2328">Gravel</text>
-<text x="198" y="206" font-size="13" fill="#1f2328">Haze</text>
+<rect x="198" y="161" width="66.9" height="4" rx="2" fill="#1f8a70"/>
+<text x="198" y="188" font-size="13" fill="#1f2328">Bena</text>
+<text x="198" y="206" font-size="13" fill="#1f2328">Bubble</text>
 <text x="198" y="224" font-size="13" fill="#1f2328">Totter</text>
-<rect x="352.5" y="112.5" width="155" height="135" rx="6" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70" stroke-opacity="0.7"/>
+<rect x="352.5" y="112.5" width="155" height="135" rx="6" fill="#5b5bd6" fill-opacity="0.08" stroke="#5b5bd6" stroke-opacity="0.7"/>
 <text x="364" y="134" font-size="13" fill="#1f2328" font-weight="600">Factory 3</text>
-<text x="496" y="134" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+78%</text>
-<text x="364" y="152" font-size="12" fill="#59636e">36 gold bars a day</text>
+<text x="496" y="134" font-size="13" fill="#5b5bd6" font-weight="600" text-anchor="end">+95%</text>
+<text x="364" y="152" font-size="12" fill="#59636e">15,600 EXP a day</text>
 <rect x="364" y="161" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="364" y="161" width="68.6" height="4" rx="2" fill="#1f8a70"/>
-<text x="364" y="188" font-size="13" fill="#1f2328">Bena</text>
-<text x="364" y="206" font-size="13" fill="#1f2328">Bubble</text>
-<text x="364" y="224" font-size="13" fill="#1f2328">Ceobe</text>
+<rect x="364" y="161" width="83.6" height="4" rx="2" fill="#5b5bd6"/>
+<text x="364" y="188" font-size="13" fill="#1f2328">Jessica</text>
+<text x="364" y="206" font-size="13" fill="#1f2328">Mizuki</text>
+<text x="364" y="224" font-size="13" fill="#1f2328">Vanilla</text>
 <rect x="20.5" y="258.5" width="155" height="135" rx="6" fill="#5b5bd6" fill-opacity="0.08" stroke="#5b5bd6" stroke-opacity="0.7"/>
 <text x="32" y="280" font-size="13" fill="#1f2328" font-weight="600">Factory 4</text>
-<text x="164" y="280" font-size="13" fill="#5b5bd6" font-weight="600" text-anchor="end">+105%</text>
-<text x="32" y="298" font-size="12" fill="#59636e">16,400 EXP a day</text>
+<text x="164" y="280" font-size="13" fill="#5b5bd6" font-weight="600" text-anchor="end">+91%</text>
+<text x="32" y="298" font-size="12" fill="#59636e">15,260 EXP a day</text>
 <rect x="32" y="307" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="32" y="307" width="92.4" height="4" rx="2" fill="#5b5bd6"/>
-<text x="32" y="334" font-size="13" fill="#1f2328">Crownslayer</text>
-<text x="32" y="352" font-size="13" fill="#1f2328">Tragodia</text>
-<text x="32" y="370" font-size="13" fill="#1f2328">Vigna</text>
+<rect x="32" y="307" width="80.1" height="4" rx="2" fill="#5b5bd6"/>
+<text x="32" y="334" font-size="13" fill="#1f2328">Ceobe</text>
+<text x="32" y="352" font-size="13" fill="#1f2328">Noir Corne</text>
+<text x="32" y="370" font-size="13" fill="#1f2328">Vermeil</text>
 <rect x="186.5" y="258.5" width="155" height="135" rx="6" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70" stroke-opacity="0.7"/>
 <text x="198" y="280" font-size="13" fill="#1f2328" font-weight="600">Trading post 1</text>
-<text x="330" y="280" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+120%</text>
-<text x="198" y="298" font-size="12" fill="#59636e">22,592 LMD a day</text>
+<text x="330" y="280" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+172%</text>
+<text x="198" y="298" font-size="12" fill="#59636e">27,876 LMD a day</text>
 <rect x="198" y="307" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="198" y="307" width="105.6" height="4" rx="2" fill="#1f8a70"/>
-<text x="198" y="334" font-size="13" fill="#1f2328">Mitm</text>
-<text x="198" y="352" font-size="13" fill="#1f2328">Shamare</text>
-<text x="198" y="370" font-size="13" fill="#1f2328">Tequila</text>
+<rect x="198" y="307" width="132.0" height="4" rx="2" fill="#1f8a70"/>
+<text x="198" y="334" font-size="13" fill="#1f2328">Lappland</text>
+<text x="198" y="352" font-size="13" fill="#1f2328">Proviso</text>
+<text x="198" y="370" font-size="13" fill="#1f2328">Texas</text>
 <rect x="352.5" y="258.5" width="155" height="135" rx="6" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70" stroke-opacity="0.7"/>
 <text x="364" y="280" font-size="13" fill="#1f2328" font-weight="600">Trading post 2</text>
-<text x="496" y="280" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+127%</text>
-<text x="364" y="298" font-size="12" fill="#59636e">23,280 LMD a day</text>
+<text x="496" y="280" font-size="13" fill="#1f8a70" font-weight="600" text-anchor="end">+122%</text>
+<text x="364" y="298" font-size="12" fill="#59636e">22,800 LMD a day</text>
 <rect x="364" y="307" width="132" height="4" rx="2" fill="#d1d9e0"/>
-<rect x="364" y="307" width="111.8" height="4" rx="2" fill="#1f8a70"/>
-<text x="364" y="334" font-size="13" fill="#1f2328">Archetto</text>
-<text x="364" y="352" font-size="13" fill="#1f2328">Closure</text>
-<text x="364" y="370" font-size="13" fill="#1f2328">Quartz</text>
+<rect x="364" y="307" width="107.4" height="4" rx="2" fill="#1f8a70"/>
+<text x="364" y="334" font-size="13" fill="#1f2328">Closure</text>
+<text x="364" y="352" font-size="13" fill="#1f2328">Hoederer</text>
+<text x="364" y="370" font-size="13" fill="#1f2328">Mantra</text>
 <rect x="20.5" y="404.5" width="155" height="95" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="32" y="426" font-size="13" fill="#1f2328" font-weight="600">Power plant 1</text>
-<text x="164" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+25%</text>
+<text x="164" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+28%</text>
 <text x="32" y="444" font-size="12" fill="#59636e">Drone recovery</text>
-<text x="32" y="466" font-size="13" fill="#1f2328">Greyy</text>
+<text x="32" y="466" font-size="13" fill="#1f2328">Greyy Alter</text>
 <rect x="186.5" y="404.5" width="155" height="95" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="198" y="426" font-size="13" fill="#1f2328" font-weight="600">Power plant 2</text>
-<text x="330" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+20%</text>
+<text x="330" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+25%</text>
 <text x="198" y="444" font-size="12" fill="#59636e">Drone recovery</text>
-<text x="198" y="466" font-size="13" fill="#1f2328">Indigo</text>
+<text x="198" y="466" font-size="13" fill="#1f2328">Blaze Alter</text>
 <rect x="352.5" y="404.5" width="155" height="95" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="364" y="426" font-size="13" fill="#1f2328" font-weight="600">Power plant 3</text>
-<text x="496" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+20%</text>
+<text x="496" y="426" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+25%</text>
 <text x="364" y="444" font-size="12" fill="#59636e">Drone recovery</text>
-<text x="364" y="466" font-size="13" fill="#1f2328">Liskarm</text>
+<text x="364" y="466" font-size="13" fill="#1f2328">Goldenglow</text>
 <text x="518" y="102" font-size="12" fill="#59636e">Control center and dorms</text>
 <rect x="518.5" y="112.5" width="171" height="145" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="530" y="134" font-size="13" fill="#1f2328" font-weight="600">Control center</text>
 <text x="530" y="152" font-size="12" fill="#59636e">Buffs other rooms</text>
-<text x="530" y="174" font-size="13" fill="#1f2328">Paprika</text>
-<text x="530" y="192" font-size="13" fill="#1f2328">Mon3tr</text>
-<text x="530" y="210" font-size="13" fill="#1f2328">Civilight Eterna</text>
-<text x="530" y="228" font-size="13" fill="#1f2328">Yahata Umiri</text>
-<text x="530" y="246" font-size="13" fill="#1f2328">Wiš'adel</text>
+<text x="530" y="174" font-size="13" fill="#1f2328">Amiya</text>
+<text x="530" y="192" font-size="13" fill="#1f2328">Kal'tsit</text>
+<text x="530" y="210" font-size="13" fill="#1f2328">Togawa Sakiko</text>
+<text x="530" y="228" font-size="13" fill="#1f2328">Wakaba Mutsumi</text>
+<text x="530" y="246" font-size="13" fill="#1f2328">Misumi Uika</text>
 <rect x="518.5" y="268.5" width="171" height="49.5" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="530" y="290.0" font-size="13" fill="#1f2328" font-weight="600">Dormitory 1</text>
 <text x="530" y="309.0" font-size="13" fill="#1f2328">Entelechia, Conviction</text>
@@ -95,15 +95,15 @@
 <text x="700" y="102" font-size="12" fill="#59636e">Other rooms</text>
 <rect x="700.5" y="112.5" width="159" height="88.5" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="712" y="134.0" font-size="13" fill="#1f2328" font-weight="600">Reception</text>
-<text x="848" y="134.0" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+120%</text>
+<text x="848" y="134.0" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+126%</text>
 <text x="712" y="152.0" font-size="12" fill="#59636e">Clue search</text>
-<text x="712" y="174.0" font-size="13" fill="#1f2328">Typhon</text>
-<text x="712" y="192.0" font-size="13" fill="#1f2328">Vigil</text>
+<text x="712" y="174.0" font-size="13" fill="#1f2328">Ch'en Alter 2</text>
+<text x="712" y="192.0" font-size="13" fill="#1f2328">Ines</text>
 <rect x="700.5" y="212.0" width="159" height="88.5" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="712" y="233.5" font-size="13" fill="#1f2328" font-weight="600">HR office</text>
-<text x="848" y="233.5" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+60%</text>
+<text x="848" y="233.5" font-size="13" fill="#1f2328" font-weight="600" text-anchor="end">+55%</text>
 <text x="712" y="251.5" font-size="12" fill="#59636e">Recruiting</text>
-<text x="712" y="273.5" font-size="13" fill="#1f2328">Haruka</text>
+<text x="712" y="273.5" font-size="13" fill="#1f2328">Penance</text>
 <rect x="700.5" y="311.5" width="159" height="88.5" rx="6" fill="none" stroke="#d1d9e0" stroke-opacity="1"/>
 <text x="712" y="333.0" font-size="13" fill="#1f2328" font-weight="600">Workshop</text>
 <text x="712" y="351.0" font-size="12" fill="#59636e">Crafts materials</text>
@@ -112,10 +112,10 @@
 <text x="712" y="432.5" font-size="13" fill="#1f2328" font-weight="600">Training room</text>
 <text x="712" y="450.5" font-size="12" fill="#59636e">Trains skills</text>
 <text x="712" y="472.5" font-size="13" fill="#1f2328">Logos</text>
-<text x="20" y="528" font-size="12" fill="#59636e">Bars show each room's skill bonus on a 0–150% scale. The factories make 116 gold bars a day and the trading posts sell 116.</text>
-<text x="20" y="546" font-size="12" fill="#59636e">Power plants speed up drones by 65%. Dormitories list the two operators whose skills restore morale.</text>
+<text x="20" y="528" font-size="12" fill="#59636e">Bars show each room's skill bonus on a 0–150% scale. In this shift the factories make 82 gold bars a day and the trading posts use 94 (shared depot).</text>
+<text x="20" y="546" font-size="12" fill="#59636e">Power plants speed up drones by 78%. Dormitories list the two operators whose skills restore morale.</text>
 <text x="20" y="30" font-size="16" fill="#1f2328" font-weight="600">iggykimi's base, shift A</text>
-<text x="20" y="52" font-size="13" fill="#59636e">While this shift works, the base makes 65,078 LMD and 16,400 EXP a day (drones included).</text>
+<text x="20" y="52" font-size="13" fill="#59636e">While this shift works, the base makes 50,676 LMD and 35,063 EXP a day (drones included).</text>
 <rect x="20.5" y="70.5" width="14" height="10" rx="3" fill="#1f8a70" fill-opacity="0.08" stroke="#1f8a70"/>
 <text x="40" y="80" font-size="12" fill="#59636e">Gold and LMD</text>
 <rect x="142.5" y="70.5" width="14" height="10" rx="3" fill="#5b5bd6" fill-opacity="0.08" stroke="#5b5bd6"/>

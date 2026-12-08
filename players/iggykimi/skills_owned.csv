@@ -173,8 +173,8 @@ Fang,1,FAC,0,,si,numerico,+20% ramp to +25% (+1% per hour),Reserve Op A1 Team,FA
 Fang,1,TP,1,,si,numerico,+30%,TP (25-30%),TP!R266
 Fang Alter,0,FAC,0,,si,numerico,+15% (Standard),Reserve Op A1 Team,FAC!B198
 Fang Alter,0,FAC,2,,no,formula,+10% per [A1] operator in the same FAC,Reserve Op A1 Team,FAC!B200
-Fiammetta,0,DORM,0,,si,no,"+2 self MR. Becomes unaffected by any other sources of MR (ST, AoE, DORMs)",WORKERS,DORM!B25
-Fiammetta,0,DORM,0,,si,no,"When at max morale, swap morale values with the operator that entered the current DORM before self",WORKERS,DORM!B27
+Fiammetta,0,DORM,0,,si,formula,"+2 self MR. Becomes unaffected by any other sources of MR (ST, AoE, DORMs)",WORKERS,DORM!B25
+Fiammetta,0,DORM,0,,si,formula,"When at max morale, swap morale values with the operator that entered the current DORM before self",WORKERS,DORM!B27
 Figurino,0,FAC,0,,si,numerico,"+20%, +0.25 self MD",Vermeil Team (Gold),FAC!H53
 Figurino,0,FAC,2,,no,no,"+25%, +6 CAP (Replaces E0 skill)",Vermeil Team (Gold),FAC!H53
 Firewatch,1,RR,0,,si,numerico,+10/20% RR,"RR (5* Operators, 50% and below, Simple)",RR!F90
@@ -196,9 +196,9 @@ Gavial,0,TR,1,,no,no,"When this Operator is assigned to be the Trainer in the Tr
 Gavial,0,WS,0,,si,numerico,+75% byproduct rate,Generic Elite Material Crafters,WS!J97
 Gitano,0,RR,1,,no,numerico,+25% RR,RR (4* Operators),RR!D101
 Gitano,0,TP,0,,si,numerico,"+25%, +1 CAP",TP (25-30%),TP!B281
-Gladiia,1,CC,0,,si,no,"for each Abyssal Hunter Operator currently assigned to a non-Dormitory facility, self Morale consumed per hour +0.5; Otherwise, self Morale restored per hour +0.5, with an additional +0.5 if the Abyssal Hunter Operator assigned to the Dormitory has full Morale",,gamedata:control_mp_aegir1[000]
-Gladiia,1,CC,0,,si,no,increases Morale recovery per hour of all Operators in the Control Center by +0.05; Abyssal Hunters in the Base (excluding Assistants and Activity Room users) gain Special Bonuses (Has Special Interaction Rules with certain skills),,gamedata:control_mp_aegir2[000]
-Gladiia,1,CC,2,,no,no,increases Morale recovery per hour of all Operators in the Control Center by +0.05; Abyssal Hunters in the Base (excluding Assistants and Activity Room users) gain Special Bonuses (Has Special Interaction Rules with certain skills),,gamedata:control_mp_aegir2[010]
+Gladiia,1,CC,0,,si,formula,"for each Abyssal Hunter Operator currently assigned to a non-Dormitory facility, self Morale consumed per hour +0.5; Otherwise, self Morale restored per hour +0.5, with an additional +0.5 if the Abyssal Hunter Operator assigned to the Dormitory has full Morale",,gamedata:control_mp_aegir1[000]
+Gladiia,1,CC,0,,si,formula,increases Morale recovery per hour of all Operators in the Control Center by +0.05; Abyssal Hunters in the Base (excluding Assistants and Activity Room users) gain Special Bonuses (Has Special Interaction Rules with certain skills),,gamedata:control_mp_aegir2[000]
+Gladiia,1,CC,2,,no,formula,increases Morale recovery per hour of all Operators in the Control Center by +0.05; Abyssal Hunters in the Base (excluding Assistants and Activity Room users) gain Special Bonuses (Has Special Interaction Rules with certain skills),,gamedata:control_mp_aegir2[010]
 Goldenglow,2,PP,0,,si,numerico,+10/20% PP,"PP (20%, Simple)",PP!H72
 Goldenglow,2,PP,2,,si,numerico,+10/20% PP,"PP (20%, Simple)",PP!H72
 Gracebearer,0,DORM,0,,si,numerico,+0.7 ST MR,DORM (> 0.55),DORM!J44
@@ -432,7 +432,7 @@ Pramanix,0,DORM,0,,si,numerico,"restores +0.5 Morale per hour to another Operato
 Pramanix,0,TR,2,,no,numerico,+50% Speed,Supporter Trainers,TR!F204
 Pramanix Alter,2,HR,0,,si,numerico,"+20/35% HR, -0.25 self MD","HR (Above 40%, Conditional)",HR!D36
 Pramanix Alter,2,HR,2,,si,numerico,"+20/35% HR, -0.25 self MD","HR (Above 40%, Conditional)",HR!D36
-Pramanix Alter,2,HR,2,,si,no,"If SilverAsh Alter is in CC, +10% HR","HR (Above 40%, Conditional)",HR!D38
+Pramanix Alter,2,HR,2,,si,formula,"If SilverAsh Alter is in CC, +10% HR","HR (Above 40%, Conditional)",HR!D38
 Projekt Red,0,CC,0,,si,formula,increases Morale of all Operators in the Control Center by +0.05 per hour.,,gamedata:control_mp_cost[001]
 Projekt Red,0,RR,2,,no,numerico,+25% RR,"RR (5* Operators, 50% and below, Simple)",RR!D90
 Proviso,2,TP,0,,si,formula,"If an order costs 2-3 gold, increase amount of Pure Gold traded by 1/2.",Check out PeterYR's video explaining Proviso's base skill,TP!B192
@@ -505,13 +505,13 @@ Sideroca,0,TR,0,,si,numerico,+30% Speed,Guard Trainers,TR!D78
 Sideroca,0,TR,2,,no,no,+45% extra Speed when doing M3,Guard Trainers,TR!D79
 Silence,0,FAC,0,,si,numerico,+15/25% (Rhine Tech),Dorothy - Rhine Tech Team,FAC!H180
 Silence,0,FAC,2,,no,numerico,+15/25% (Rhine Tech),Dorothy - Rhine Tech Team,FAC!H180
-SilverAsh Alter,2,CC,0,,si,no,all Trading Posts with 3 Kjerag Operators assigned gain order acquisition efficiency +10%,,gamedata:control_tra_limit&spd3[000]
+SilverAsh Alter,2,CC,0,,si,formula,all Trading Posts with 3 Kjerag Operators assigned gain order acquisition efficiency +10%,,gamedata:control_tra_limit&spd3[000]
 SilverAsh Alter,2,TR,0,,si,numerico,+30% Speed,Vanguard Trainers,TR!B56
 SilverAsh Alter,2,TR,2,,si,no,+50% extra Speed when doing M3,Vanguard Trainers,TR!B57
 Skybox,0,PP,2,,no,numerico,+20% PP,"PP (20%, Simple)",PP!N72
 Skybox,0,WS,0,,si,numerico,+75% byproduct rate,Generic Elite Material Crafters,WS!F97
-Snegurochka,0,FAC,0,,si,no,"Cancel all % from others, +5 CAP (E1: and +10%) per operator in the same FAC",Automation Team (Basic),FAC!F220
-Snegurochka,0,FAC,1,,no,no,"the productivity contributed by all other Operators in that Factory becomes 0 (excluding productivity granted based on facility count), but every Operator in that Factory increases that Factory's Productivity by +10% and Capacity limit by +5",,gamedata:manu_prod_spd&manu[100]
+Snegurochka,0,FAC,0,,si,formula,"Cancel all % from others, +5 CAP (E1: and +10%) per operator in the same FAC",Automation Team (Basic),FAC!F220
+Snegurochka,0,FAC,1,,no,formula,"the productivity contributed by all other Operators in that Factory becomes 0 (excluding productivity granted based on facility count), but every Operator in that Factory increases that Factory's Productivity by +10% and Capacity limit by +5",,gamedata:manu_prod_spd&manu[100]
 Snow Hunter,0,FAC,0,,si,numerico,"+20/30%, +0.25 self MD",FAC (30% and above),FAC!P313
 Snow Hunter,0,FAC,2,,no,numerico,"+20/30%, +0.25 self MD",FAC (30% and above),FAC!P313
 Snowsant,0,TP,0,,si,formula,+5% per 5% from others (Max +25/35%),TP (31-39%),TP!H253
@@ -521,6 +521,7 @@ Specter,0,DORM,2,,no,numerico,self Morale recovered +0.85 per hour,,gamedata:dor
 Spot,1,FAC,1,,si,numerico,+30% Gold (Metalwork),Bryophyta - Precious Metal Team,FAC!J86
 Spot,1,WS,0,,si,numerico,the production rate of byproduct increases by 50%,General Crafters,gamedata:workshop_proc_probability[010]
 Spuria,0,PP,0,,si,numerico,+10/15% PP ramp to +15/20% (+1% per hour),PP (Below 20%),PP!B84
+Spuria,0,PP,0,,si,numerico,reduces the Morale consumed each hour by -0.3,,gamedata:power_rec_spd&cost[010]
 Spuria,0,PP,2,,no,numerico,+10/15% PP ramp to +15/20% (+1% per hour),PP (Below 20%),PP!B84
 Spuria,0,PP,2,,no,numerico,-0.3 self MD,PP (Below 20%),PP!B87
 Steward,1,FAC,1,,si,numerico,+25% (Standard),Mizuki - Standard Team,FAC!L156
@@ -607,10 +608,10 @@ Whisperain,0,HR,0,,si,numerico,+20% HR,HR (Office level related),HR!J66
 Whisperain,0,HR,2,,no,no,+20/10 [PI] for Office lvl 3/2,HR (Office level related),HR!J67
 Wild Mane,0,FAC,0,,si,numerico,+15/25% (Pinus Sylverstris),Highmore Team,FAC!F134
 Wild Mane,0,FAC,2,,no,numerico,+15/25% (Pinus Sylverstris),Highmore Team,FAC!F134
-Windflit,0,FAC,2,,no,no,"Cancel all % from others, +5% per PP count",Automation Team (Basic),FAC!L220
+Windflit,0,FAC,2,,no,formula,"Cancel all % from others, +5% per PP count",Automation Team (Basic),FAC!L220
 Windflit,0,WS,0,,si,numerico,+75% byproduct rate,Generic Elite Material Crafters,WS!H97
-Windscoot,1,RR,0,,si,no,every Recruit slot (Default slots do not count) increases Clue search speed by 5%,,gamedata:meet_spd&clue[000]
-Windscoot,1,RR,1,,si,no,Increases chance for missing clues during clue exchange,RR Faction Clue Bias,RR!P141
+Windscoot,1,RR,0,,si,formula,every Recruit slot (Default slots do not count) increases Clue search speed by 5%,,gamedata:meet_spd&clue[000]
+Windscoot,1,RR,1,,si,formula,Increases chance for missing clues during clue exchange,RR Faction Clue Bias,RR!P141
 Wiš'adel,2,CC,0,,si,formula,+5% RR for Ines; +1/2 TP CAP for Hoederer,Rhodes Island Team,SPECIAL!B401
 Wiš'adel,2,CC,2,,si,formula,+5% RR for Ines; +1/2 TP CAP for Hoederer,Rhodes Island Team,SPECIAL!B401
 Wiš'adel,2,CC,2,,si,formula,"-0.1 MD in FAC, TP, PP, RR, HR. Extra -0.1 MD in those facilities if Civilight Eterna is in CC",Rhodes Island Team,SPECIAL!B403
@@ -623,7 +624,7 @@ Yahata Umiri,0,CC,0,,si,formula,+10 [Passion]. +10% HR,Human Resources Buffers,C
 Yahata Umiri,0,CC,2,,no,formula,+5% to all [Siracusan] operators in TP,Human Resources Buffers,CC!F270
 Yato,0,FAC,0,30,si,numerico,productivity +15%,,gamedata:manu_prod_spd[000]
 Yato,0,TP,0,,si,numerico,+30%,TP (25-30%),TP!J266
-Yu,2,DORM,0,,si,no,+0.06 AoE MR per [Sui] in BASE except Activity Room (Max 4 including self),DORM (0.21 - 0.25),DORM!H94
+Yu,2,DORM,0,,si,formula,+0.06 AoE MR per [Sui] in BASE except Activity Room (Max 4 including self),DORM (0.21 - 0.25),DORM!H94
 Yu,2,TR,2,,si,no,+1% Speed per 1 [WP] and +1 self MD,General Trainers,TR!B249
 Yūtenji Nyamu,0,CC,0,,si,formula,+10 [Passion]. +5% RR,Reception Room Buffers,CC!F253
 Yūtenji Nyamu,0,CC,2,,no,formula,+5% RR. +0.05 self MD to Sakiko if in CC,Reception Room Buffers,CC!F255

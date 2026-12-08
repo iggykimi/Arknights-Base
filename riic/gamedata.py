@@ -27,7 +27,7 @@ _ATOMS = [
     (rf"^(?:(Battle Record|Precious Metal|Originium)(?: formula related)? )?productivity {_NUM}%$",
      lambda m: {"pct": float(m[2]), "unit": PRODUCT.get(m[1])}),
     (rf"^capacity limit {_NUM}$", lambda m: {"cap": int(float(m[1]))}),
-    (rf"^Morale consumed (?:each|per) hour (?:is reduced by )?{_NUM}$",
+    (rf"^(?:reduces the )?Morale consumed (?:each|per) hour (?:is reduced by |by )?{_NUM}$",
      lambda m: {"self_md": float(m[1])}),
     (rf"^order acquisition efficiency {_NUM}%$", lambda m: {"pct": float(m[1])}),
     (rf"^(?:the )?order limit {_NUM}$", lambda m: {}),
@@ -123,17 +123,43 @@ def char_names(folder: Path, excel_names: dict[str, str]) -> dict[str, str]:
     return {cid: c["name"] for cid, c in chars.items()} | PATCH_NAMES | excel_names
 
 
+_COND_MD = re.compile(
+    r"\b(?:if |when |for each |for every |all Operators|other buildings|working Operators|Sakiko)",
+    re.IGNORECASE,
+)
+_SELF_MD_RE = re.compile(
+    rf"(?:reduces the |self )?Morale (?:consumed|loss) (?:each|per) hour"
+    rf"(?: is reduced by| by)? {_NUM}"
+)
+
+
+def extract_self_md(text: str) -> float:
+    """Unconditional self morale drain from a cleaned game skill description.
+
+    Clauses gated on a partner, room state or other operators are skipped so
+    they are not misattributed as flat drain; those are handled in ``hours()``."""
+    total = 0.0
+    for clause in re.split(r"(?<!\d)[.;](?!\d)\s*", text):
+        if _COND_MD.search(clause):
+            continue
+        for m in _SELF_MD_RE.finditer(clause):
+            total += float(m[1])
+    return total
+
+
 def load_skills(folder: Path, excel_names: dict[str, str]) -> list[Skill]:
     """Every base skill in the game, named like the guide where the guide has the
     character (``excel_names``: char id -> guide name)."""
     names = char_names(folder, excel_names)
+    stars = rarities(folder, excel_names)
     building = json.loads((folder / "building_data.json").read_text(encoding="utf-8"))
     skills = []
     for cid, entry in building["chars"].items():
         name = names.get(cid)
         if not name:
             continue
-        for slot in entry["buffChar"]:
+        rarity = stars.get(name, 0)
+        for slot_idx, slot in enumerate(entry["buffChar"]):
             for data in slot["buffData"]:
                 buff = building["buffs"][data["buffId"]]
                 facility = ROOMS.get(buff["roomType"])
@@ -158,16 +184,84 @@ def load_skills(folder: Path, excel_names: dict[str, str]) -> list[Skill]:
                         sheet="gamedata",
                         cell=f"gamedata:{data['buffId']}",
                         section="General Crafters" if facility == "WS" and general_ws else "",
+                        slot=slot_idx,
+                        rarity=rarity,
+                        game_self_md=extract_self_md(text),
                     )
                 )
     return skills
 
 
+def _match_game_skill(s: Skill, candidates: list[Skill]) -> Skill | None:
+    """Match an Excel skill to its corresponding in-game buff slot when unambiguous."""
+    if not candidates:
+        return None
+    same_el = [g for g in candidates if g.elite == s.elite and (s.level is None or g.level == s.level)]
+    # A self-MD-only Excel clause (e.g. Spuria's E2 note for an E0 slot 1 skill) should only
+    # match a game skill that actually has self_md, not an unrelated pct slot at the same elite.
+    if s.effect is not None and not s.effect.pct and not s.effect.cap and not s.effect.st_mr and not s.effect.aoe_mr and s.effect.self_md:
+        md_cands = [g for g in candidates if g.game_self_md and abs(g.game_self_md - s.effect.self_md) < 1e-6]
+        if len({g.slot for g in md_cands}) == 1:
+            return md_cands[0]
+    pool = same_el or [g for g in candidates if g.elite == s.elite] or candidates
+    if len({g.slot for g in pool}) == 1:
+        # Prefer exact level match when a slot has e.g. E0 L1 and E0 L30 (Durin).
+        exact = [g for g in pool if g.level == s.level]
+        return exact[0] if exact else pool[0]
+    if s.effect is not None:
+        # Disambiguate multi-slot same-elite skills by numeric shape (e.g. Podenco, Marcille).
+        se = s.effect
+        by_shape = [
+            g
+            for g in pool
+            if g.effect is not None
+            and (bool(g.effect.pct), bool(g.effect.st_mr), bool(g.effect.aoe_mr))
+            == (bool(se.pct), bool(se.st_mr), bool(se.aoe_mr))
+            and (s.facility != "FAC" or bool(g.effect.cap) == bool(se.cap))
+        ]
+        if len({g.slot for g in by_shape}) == 1:
+            return by_shape[0]
+        # Numeric Excel skill when only one game slot parses numerically; or CAP-only slot.
+        parsed = [g for g in pool if g.effect is not None]
+        if se.pct and len({g.slot for g in parsed}) == 1:
+            return parsed[0]
+        unparsed = [g for g in pool if g.effect is None]
+        if not se.pct and se.cap and len({g.slot for g in unparsed}) == 1:
+            return unparsed[0]
+    return None
+
+
 def fill_gaps(excel: list[Skill], game: list[Skill]) -> list[Skill]:
-    """The guide's skills plus each game skill whose (operator, facility, promotion)
-    the guide does not cover."""
-    covered = {(s.operator, s.facility, s.elite) for s in excel}
-    return excel + [s for s in game if (s.operator, s.facility, s.elite) not in covered]
+    """The guide's skills annotated with in-game slot and rarity, plus each game
+    skill slot/promotion the guide does not cover."""
+    by_op_fac: dict[tuple[str, str], list[Skill]] = {}
+    op_rarity: dict[str, int] = {}
+    for g in game:
+        by_op_fac.setdefault((g.operator, g.facility), []).append(g)
+        if g.rarity:
+            op_rarity[g.operator] = g.rarity
+
+    annotated: list[Skill] = []
+    covered_slots: set[tuple[str, str, int, int, int | None]] = set()
+    covered_unmatched: set[tuple[str, str, int]] = set()
+    for s in excel:
+        rarity = op_rarity.get(s.operator, s.rarity)
+        match = _match_game_skill(s, by_op_fac.get((s.operator, s.facility), []))
+        if match is not None:
+            s = replace(s, slot=match.slot, rarity=rarity, game_self_md=match.game_self_md)
+            covered_slots.add((s.operator, s.facility, match.slot, s.elite, s.level))
+        else:
+            s = replace(s, rarity=rarity)
+            covered_unmatched.add((s.operator, s.facility, s.elite))
+        annotated.append(s)
+
+    extras = [
+        g
+        for g in game
+        if (g.operator, g.facility, g.slot, g.elite, g.level) not in covered_slots
+        and (g.operator, g.facility, g.elite) not in covered_unmatched
+    ]
+    return annotated + extras
 
 
 def all_skills(workbook: Path, cache: Path) -> tuple[list[Skill], dict[str, str]]:
