@@ -38,10 +38,10 @@ Shift A of iggykimi's plan, drawn from [`players/iggykimi/base_plan.md`](players
 Plans for the two rosters in [`players/`](players), both on the default 2-4-3 layout (2 trading
 posts, 4 factories, 3 power plants). Figures are per day with the two shifts rotating every 12 h.
 
-| Player | Operators | LMD/day | EXP/day | Shift A | Shift B |
-|---|---|---|---|---|---|
-| iggykimi | 293 | 48,274 | 33,131 | 50,676 LMD + 35,063 EXP | 45,872 LMD + 31,200 EXP |
-| chiro10 | 272 | 46,900 | 29,284 | 50,676 LMD + 29,068 EXP | 43,123 LMD + 29,500 EXP |
+| Player | Plan (in-game guide) | Operators | LMD/day | EXP/day | Shift A | Shift B |
+|---|---|---:|---:|---:|---|---|
+| iggykimi | [`base_plan.md`](players/iggykimi/base_plan.md) | 293 | 48,274 | 33,131 | 50,676 LMD + 35,063 EXP | 45,872 LMD + 31,200 EXP |
+| chiro10 | [`base_plan.md`](players/chiro10/base_plan.md) | 272 | 46,900 | 29,284 | 50,676 LMD + 29,068 EXP | 43,123 LMD + 29,500 EXP |
 
 Both plans converge on a fixed 2 Gold + 2 EXP factory split (no 12 h recipe switching) and sell
 100% of the gold manufactured across the 24 h cycle (87.0 of 87.0 bars/day for iggykimi, 88.1 of

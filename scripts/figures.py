@@ -206,19 +206,26 @@ def read_plan(path: Path, shift: str) -> dict:
         }
     fixed = text.split("## Fijos", 1)[1].split("## ", 1)[0]
     for code, value in re.findall(r"^- \*\*(TR|WS|DORM\d)[^:]*:\*\* (.+)$", fixed, re.MULTILINE):
-        names = re.findall(r"([^+;()]+?) \(\+[\d.]+ \w+\)", value) or [value]
-        rooms[code] = {"ops": [n.strip() for n in names], "product": "", "pct": "", "per_day": ""}
+        if code.startswith("DORM"):
+            head = value.split(";", 1)[0]
+            names = [part.split(" (", 1)[0].strip() for part in head.split(" + ") if part.strip()]
+        else:
+            names = [value.strip()]
+        rooms[code] = {"ops": names, "product": "", "pct": "", "per_day": ""}
 
     def bullet(label: str) -> str:
         return re.search(rf"^- \*\*{label}:\*\* (.+)$", section, re.MULTILINE).group(1)
 
     gold = re.match(r"([\d.]+) barras/día fabricadas, ([\d.]+) pedidas", bullet("Oro"))
+    drone_line = bullet("Drones")
+    drone_dest = drone_line.split("->", 1)[1].strip() if "->" in drone_line else ""
     return {
         "rooms": rooms,
         "lmd": _number(bullet("LMD/día")),
         "exp": _number(bullet("EXP/día")),
         "gold": gold.groups(),
-        "drones": re.match(r"\+(\d+)%", bullet("Drones")).group(1),
+        "drones": re.match(r"\+(\d+)%", drone_line).group(1),
+        "drone_dest": drone_dest,
     }
 
 
@@ -264,13 +271,16 @@ def base_svg(plan: dict, player: str, shift: str, t: dict) -> str:
             f'<rect x="{x + 0.5}" y="{y + 0.5}" width="{rw - 1}" height="{rh - 1}" rx="6" '
             f'{fill} stroke="{stroke}" stroke-opacity="{0.7 if kind else 1}"/>'
         )
-        tx, ty = x + 12, y + 22
-        text(tx, ty, _room_name(code), weight=600)
+        tx, ty = x + 12, y + (16 if code.startswith("DORM") else 22)
+        text(tx, ty, _room_name(code), 12 if code.startswith("DORM") else 13, weight=600)
         pct = f"+{float(r['pct'].strip('+%')):.0f}%" if r["pct"] else ""
         if pct:  # the skill bonus, the number the optimiser is pushing up
             text(x + rw - 12, ty, pct, 13, kind or "text", weight=600, anchor="end")
         if code.startswith("DORM"):
-            text(tx, ty + 19, ", ".join(r["ops"]))
+            ops = r["ops"]
+            text(tx, ty + 15, ", ".join(ops[:2]), 11)
+            if len(ops) > 2:
+                text(tx, ty + 28, "+ " + ", ".join(ops[2:]), 11, "muted")
             return
         sub = ""
         if r["per_day"]:
@@ -332,8 +342,8 @@ def base_svg(plan: dict, player: str, shift: str, t: dict) -> str:
     made, sold = (f"{float(g):.0f}" for g in plan["gold"])
     text(20, y, f"Bars show each room's skill bonus on a 0–150% scale. In this shift the factories "
          f"make {made} gold bars a day and the trading posts use {sold} (shared depot).", 12, "muted")  # fmt: skip
-    text(20, y + 18, f"Power plants speed up drones by {plan['drones']}%. Dormitories list the "
-         "two operators whose skills restore morale.", 12, "muted")  # fmt: skip
+    dest = f" -> {plan['drone_dest']}" if plan.get("drone_dest") else ""
+    text(20, y + 18, f"Power plants speed up drones by +{plan['drones']}%{dest}.", 12, "muted")
     h = y + 30
 
     head = [
@@ -387,6 +397,18 @@ def main() -> None:
         path.write_text(base_svg(plan, PLAN.parent.name, SHIFT, theme), encoding="utf-8",
                         newline="\n")  # fmt: skip
         print(path)
+        for folder in sorted(p for p in PLAYERS.iterdir() if p.is_dir()):
+            md = folder / "base_plan.md"
+            if not md.is_file():
+                continue
+            for sh in ("A", "B"):
+                sp = folder / f"shift-{sh.lower()}-{name}.svg"
+                sp.write_text(
+                    base_svg(read_plan(md, sh), folder.name, sh, theme),
+                    encoding="utf-8",
+                    newline="\n",
+                )
+                print(sp)
 
 
 if __name__ == "__main__":

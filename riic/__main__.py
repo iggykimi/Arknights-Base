@@ -220,6 +220,51 @@ def _describe_drones(drones: DroneUse, tps: list[tuple[str, ...]], r: Roster, ct
     return " + ".join(parts)
 
 
+def _quick_setup(
+    plan: Plan, r: Roster, a_out, b_out, dorm_slots: list[list[str]]
+) -> list[str]:
+    """Compact cheatsheet ready to copy into Arknights without reading the full tables."""
+    gold_n = sum(1 for _, p in plan.a.facs if p == "Gold")
+    exp_n = len(plan.a.facs) - gold_n
+    same = gold_n == sum(1 for _, p in plan.b.facs if p == "Gold")
+    recipe = (
+        f"**{gold_n} Oro + {exp_n} EXP fijas** (no cambiar recetas entre turnos)"
+        if same
+        else "recetas distintas por turno"
+    )
+    fixed_parts = [f"TR: {plan.trainer or '—'}", f"WS: {plan.workshop or '—'}"]
+    for i, parts in enumerate(dorm_slots, 1):
+        names = [p.split(" (", 1)[0] for p in parts]
+        fixed_parts.append(f"DORM{i}: {', '.join(names) or '—'}")
+    lines = [
+        "## Vista rápida (para poner en el juego)",
+        "",
+        f"- **Fábricas:** {recipe}.",
+        f"- **Fijos (no rotan):** {' · '.join(fixed_parts)}.",
+    ]
+    if plan.fiammetta_target:
+        lines.append(
+            f"- **Cada 12 h con Fiammetta:** pasa a **{plan.fiammetta_target}** por el "
+            "dormitorio de Fiammetta para recargar su moral al 100% y vuelve a ponerla en el TP."
+        )
+    for name, shift, out in (("A", plan.a, a_out), ("B", plan.b, b_out)):
+        ctx = plan.context(shift, r)
+        golds = [f"({i}) {', '.join(t)}" for i, (t, p) in enumerate(shift.facs, 1) if p == "Gold"]
+        exps = [f"({i}) {', '.join(t)}" for i, (t, p) in enumerate(shift.facs, 1) if p == "EXP"]
+        tps = [f"({i}) {', '.join(t)}" for i, t in enumerate(shift.tps, 1)]
+        lines += [
+            "",
+            f"**Turno {name}**",
+            f"- `CC:` {', '.join(shift.cc)}",
+            f"- `Gold:` {' · '.join(golds) or '—'}",
+            f"- `EXP:` {' · '.join(exps) or '—'}",
+            f"- `TP:` {' · '.join(tps)}",
+            f"- `PP:` {', '.join(shift.pps)} · `RR:` {', '.join(shift.rr)} · `HR:` {shift.hr or '—'}",
+            f"- `Drones:` {_describe_drones(out.drones, shift.tps, r, ctx)}",
+        ]
+    return lines
+
+
 def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
     s = plan.settings
     a_out, b_out = evaluate_plan(plan, r)
@@ -228,6 +273,22 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
     daily_gold_made = (a_out.gold_made + b_out.gold_made) / 2
     daily_gold_need = (a_out.gold_needed + b_out.gold_needed) / 2
     gold_stalled = daily_gold_need > daily_gold_made + s.gold_stockpile_burn + 0.5
+
+    # Assign dorm extras and Fiammetta to distinct dormitories (matching Plan._dorm_groups).
+    dorm_slots: list[list[str]] = [[] for _ in range(4)]
+    sui_count = len(
+        SUI & (plan.a.operators() | plan.b.operators() | {o for p in plan.dorms for o in p if o})
+    )
+    for i, (aoe, st) in enumerate(plan.dorms[:4]):
+        if aoe:
+            dorm_slots[i].append(f"{aoe} (+{dorm_aoe(aoe, r, s, sui_count):.2f} AoE)")
+        if st:
+            dorm_slots[i].append(f"{st} (+{dorm_st(st, r):.2f} ST)")
+    for i, op in enumerate(plan.dorm_extras):
+        dorm_slots[i % 4].append(f"{op} (pasivo base)")
+    if plan.fiammetta_target:
+        idx = min(range(4), key=lambda i: len(dorm_slots[i]))
+        dorm_slots[idx].append(f"Fiammetta (refresca a {plan.fiammetta_target})")
 
     lines = [
         f"# Plan de base de {user} ({s.layout[0]}-{s.layout[1]}-{s.layout[2]})",
@@ -264,10 +325,23 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
             f"- **Fiammetta:** refresca la moral de **{plan.fiammetta_target}** cada 12 h "
             "para trabajar en ambos turnos."
         )
+    lines += ["", *_quick_setup(plan, r, a_out, b_out, dorm_slots)]
 
     for name, shift, out in (("A", plan.a, a_out), ("B", plan.b, b_out)):
         ctx = plan.context(shift, r)
-        lines += ["", f"## Turno {name}", "", *_shift_table(rows, name), ""]
+        slug = name.lower()
+        lines += [
+            "",
+            f"## Turno {name}",
+            "",
+            "<picture>",
+            f'  <source media="(prefers-color-scheme: dark)" srcset="shift-{slug}-dark.svg">',
+            f'  <img alt="Plano de base de {user}, Turno {name}" src="shift-{slug}-light.svg">',
+            "</picture>",
+            "",
+            *_shift_table(rows, name),
+            "",
+        ]
         lines += [
             f"- **LMD/día:** {out.lmd:,.0f}".replace(",", "."),
             f"- **EXP/día:** {out.exp:,.0f}".replace(",", "."),
@@ -291,19 +365,6 @@ def render_plan(plan: Plan, r: Roster, rows: list[dict], user: str) -> str:
     lines += ["", "## Fijos", ""]
     lines.append(f"- **TR (entrenador):** {plan.trainer or '—'}")
     lines.append(f"- **WS:** {plan.workshop or '—'}")
-    # Assign dorm extras and Fiammetta to distinct dormitories for display (matching Plan._dorm_groups).
-    dorm_slots: list[list[str]] = [[] for _ in range(4)]
-    sui_count = len(SUI & (plan.a.operators() | plan.b.operators() | {o for p in plan.dorms for o in p if o}))
-    for i, (aoe, st) in enumerate(plan.dorms[:4]):
-        if aoe:
-            dorm_slots[i].append(f"{aoe} (+{dorm_aoe(aoe, r, s, sui_count):.2f} AoE)")
-        if st:
-            dorm_slots[i].append(f"{st} (+{dorm_st(st, r):.2f} ST)")
-    for i, op in enumerate(plan.dorm_extras):
-        dorm_slots[i % 4].append(f"{op} (pasivo base)")
-    if plan.fiammetta_target:
-        idx = min(range(4), key=lambda i: len(dorm_slots[i]))
-        dorm_slots[idx].append(f"Fiammetta (refresca a {plan.fiammetta_target})")
     for i, parts in enumerate(dorm_slots, 1):
         free_slots = max(0, 5 - len(parts))
         lines.append(f"- **DORM{i}:** {' + '.join(parts) or '—'}; {free_slots} plazas para descansar")

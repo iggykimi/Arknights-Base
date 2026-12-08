@@ -11,7 +11,33 @@ Los dos turnos se eligen a la vez para rotar cada 12 h con depósito de oro comp
 - **Total (LMD + EXP):** 76.184
 - **Oro (media 24 h):** 88.1 barras/día fabricadas, 88.1 pedidas por los TP (depósito compartido entre turnos)
 
+## Vista rápida (para poner en el juego)
+
+- **Fábricas:** **2 Oro + 2 EXP fijas** (no cambiar recetas entre turnos).
+- **Fijos (no rotan):** TR: Logos · WS: Wanqing · DORM1: Lumen, Conviction, Vigil · DORM2: Ambriel, Gracebearer · DORM3: Durin, Saileach · DORM4: Entelechia, Czerny.
+
+**Turno A**
+- `CC:` Paprika, Mon3tr, Civilight Eterna, Yahata Umiri, Wiš'adel
+- `Gold:` (1) Aroma, Bryophyta, Haze · (2) Almond, Thorns Alter, Totter
+- `EXP:` (3) Silence, Tragodia, Vanilla · (4) Figurino, Kroos, Snow Hunter
+- `TP:` (1) Lappland, Proviso, Texas · (2) Bellone, Catapult, Closure
+- `PP:` Lucilla, Pudding, Spuria · `RR:` Angelina, Saria · `HR:` Haruka
+- `Drones:` Gold FAC (80%, +12.7 barras/día) + EXP FAC (20%, +1.268 EXP/día)
+
+**Turno B**
+- `CC:` Amiya, Kal'tsit, Togawa Sakiko, Wakaba Mutsumi, Misumi Uika
+- `Gold:` (1) Eunectes, Purestream, Weedy · (2) Beanstalk, Chestnut, Minimalist
+- `EXP:` (3) FEater, Jessica, Perfumer · (4) Fang, Popukar, Vigna
+- `TP:` (1) Mitm, Shamare, Tequila · (2) Gummy, Mousse, Yato
+- `PP:` Greyy Alter, Blaze Alter, Greyy · `RR:` Ch'en Alter 2, Ines · `HR:` Penance
+- `Drones:` Gold FAC (+17.8 barras/día)
+
 ## Turno A
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shift-a-dark.svg">
+  <img alt="Plano de base de chiro10, Turno A" src="shift-a-light.svg">
+</picture>
 
 | Instalación | Operadores | Producto | Productividad | Por día | Horas |
 |---|---|---|---|---|---|
@@ -34,6 +60,11 @@ Los dos turnos se eligen a la vez para rotar cada 12 h con depósito de oro comp
 - **Drones:** +59% de recuperación -> Gold FAC (80%, +12.7 barras/día) + EXP FAC (20%, +1.268 EXP/día)
 
 ## Turno B
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shift-b-dark.svg">
+  <img alt="Plano de base de chiro10, Turno B" src="shift-b-light.svg">
+</picture>
 
 | Instalación | Operadores | Producto | Productividad | Por día | Horas |
 |---|---|---|---|---|---|

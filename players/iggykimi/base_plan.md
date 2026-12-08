@@ -12,7 +12,34 @@ Los dos turnos se eligen a la vez para rotar cada 12 h con depósito de oro comp
 - **Oro (media 24 h):** 87.0 barras/día fabricadas, 87.0 pedidas por los TP (depósito compartido entre turnos)
 - **Fiammetta:** refresca la moral de **Closure** cada 12 h para trabajar en ambos turnos.
 
+## Vista rápida (para poner en el juego)
+
+- **Fábricas:** **2 Oro + 2 EXP fijas** (no cambiar recetas entre turnos).
+- **Fijos (no rotan):** TR: Logos · WS: Kal'tsit Alter · DORM1: Entelechia, Conviction, Raidian · DORM2: Durin, Gracebearer, Fiammetta · DORM3: Lumen, Saileach · DORM4: Ambriel, Czerny.
+- **Cada 12 h con Fiammetta:** pasa a **Closure** por el dormitorio de Fiammetta para recargar su moral al 100% y vuelve a ponerla en el TP.
+
+**Turno A**
+- `CC:` Amiya, Kal'tsit, Togawa Sakiko, Wakaba Mutsumi, Misumi Uika
+- `Gold:` (1) Gravel, Kroos, Spot · (2) Bena, Bubble, Totter
+- `EXP:` (3) Jessica, Mizuki, Vanilla · (4) Ceobe, Noir Corne, Vermeil
+- `TP:` (1) Lappland, Proviso, Texas · (2) Closure, Hoederer, Mantra
+- `PP:` Greyy Alter, Blaze Alter, Goldenglow · `RR:` Ch'en Alter 2, Ines · `HR:` Penance
+- `Drones:` Gold FAC (41%, +7.3 barras/día) + EXP FAC (59%, +4.203 EXP/día)
+
+**Turno B**
+- `CC:` Paprika, Mon3tr, Civilight Eterna, Yahata Umiri, Wiš'adel
+- `Gold:` (1) Fang, Haze, Purestream · (2) Almond, Aroma, Popukar
+- `EXP:` (3) Crownslayer, Perfumer, Tragodia · (4) Dorothy, Steward, Vigna
+- `TP:` (1) Archetto, Closure, Quartz · (2) Mitm, Shamare, Tequila
+- `PP:` Greyy, Indigo, Liskarm · `RR:` Saria, Vigil · `HR:` Haruka
+- `Drones:` Gold FAC (+16.5 barras/día)
+
 ## Turno A
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shift-a-dark.svg">
+  <img alt="Plano de base de iggykimi, Turno A" src="shift-a-light.svg">
+</picture>
 
 | Instalación | Operadores | Producto | Productividad | Por día | Horas |
 |---|---|---|---|---|---|
@@ -35,6 +62,11 @@ Los dos turnos se eligen a la vez para rotar cada 12 h con depósito de oro comp
 - **Drones:** +78% de recuperación -> Gold FAC (41%, +7.3 barras/día) + EXP FAC (59%, +4.203 EXP/día)
 
 ## Turno B
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="shift-b-dark.svg">
+  <img alt="Plano de base de iggykimi, Turno B" src="shift-b-light.svg">
+</picture>
 
 | Instalación | Operadores | Producto | Productividad | Por día | Horas |
 |---|---|---|---|---|---|
