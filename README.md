@@ -1,9 +1,10 @@
-# Arknights-Base
+# Arknights Base Planner · RIIC operator optimizer
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A planner that reads a player's Arknights roster and picks, with mixed-integer linear programming,
-which characters to put in which room of their in-game base to get the most resources per day.
+Plan two 12-hour shifts for your Arknights base using your Krooster roster. The Python optimizer assigns operators to factories, trading posts and power plants, balancing gold bars, EXP and LMD across the day.
+
+[See a sample shift plan](players/iggykimi/base_plan.md) · [Run it with your roster](#usage)
 
 In the game Arknights, each player owns a few hundred characters called operators and runs a base
 (RIIC) with factories, trading posts, power plants and other rooms. Every room takes one to five
