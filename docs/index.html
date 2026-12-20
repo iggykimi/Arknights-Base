@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arknights Base Planner | RIIC factory and trading post teams</title>
+<meta name="description" content="Compare Arknights operators for gold, EXP or LMD. Find the best non-overlapping teams for one or two rooms using two sample rosters.">
+<link rel="canonical" href="https://iggykimi.github.io/Arknights-Base/">
+<link rel="alternate" hreflang="en" href="https://iggykimi.github.io/Arknights-Base/">
+<link rel="alternate" hreflang="x-default" href="https://iggykimi.github.io/Arknights-Base/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Arknights Base Planner | RIIC factory and trading post teams">
+<meta property="og:description" content="Compare Arknights operators for gold, EXP or LMD. Find the best non-overlapping teams for one or two rooms using two sample rosters.">
+<meta property="og:url" content="https://iggykimi.github.io/Arknights-Base/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Arknights Base Planner | RIIC factory and trading post teams", "description": "Compare Arknights operators for gold, EXP or LMD. Find the best non-overlapping teams for one or two rooms using two sample rosters.", "url": "https://iggykimi.github.io/Arknights-Base/", "inLanguage": "en", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}}</script>
+<link rel="stylesheet" href="./site.css">
+<script defer src="./site.js"></script>
+</head>
+<body>
+<header><b>RIIC / Arknights Base</b><nav><a href="https://github.com/iggykimi/Arknights-Base">GitHub</a></nav></header>
+<main>
+<section>
+<h1>Arknights base planner</h1>
+<p>Find the highest daily output for one or two rooms. Choose a sample roster, then untick operators you can’t use. Each operator can work in only one room.</p>
+<div class="row">
+<label>Roster <select id="player"><option>iggykimi</option><option>chiro10</option></select></label>
+<label>Production <select id="kind"><option value="Gold">Gold bars</option><option value="EXP">Battle records (EXP)</option><option value="LMD">Trading posts (LMD)</option></select></label>
+<label>Rooms <select id="rooms"><option>2</option><option>1</option></select></label>
+</div></section>
+<section class="layout">
+<div><h2>Available operators</h2>
+<input type="search" aria-label="Find an operator" placeholder="Find an operator" id="search">
+<div class="row"><button id="all">Select all</button><button id="none">Clear all</button><small id="count"></small></div>
+<div id="list"></div></div>
+<div><div id="output" aria-live="polite">Loading teams…</div>
+<p class="note">Estimated over 24 hours at constant productivity. Each team needs three operators with the listed promotions. Trading posts assume enough gold bars.</p>
+<details><summary>How are teams compared?</summary>
+<p>The planner checks every eligible trio for the chosen product. For two rooms it maximizes their combined output, so splitting the strongest trio can be worthwhile. Clearing a checkbox removes an operator from staffing while keeping the sample base settings.</p>
+<p>The calculation uses a 2-4-3 base with neutral cross-room bonuses. It excludes drones, rest and shift changes. Output is an average, so fractional bars are possible.</p></details>
+</div></section>
+<section><h2>Planning an entire base?</h2>
+<p>The full Python solver balances factories and trading posts across two shifts. Start with a completed plan or run it on your own roster.</p>
+<div class="row"><a class="cta" href="https://github.com/iggykimi/Arknights-Base">Run the full solver</a>
+<a href="https://github.com/iggykimi/Arknights-Base/blob/master/players/iggykimi/base_plan.md">iggykimi’s plan</a>
+<a href="https://github.com/iggykimi/Arknights-Base/blob/master/players/chiro10/base_plan.md">chiro10’s plan</a></div>
+<p class="note">Unofficial community tool. Sample plans are in Spanish.</p></section>
+</main>
+<footer><a href="https://iggykimi.github.io/">Ignacio Montero Gil</a><a href="https://github.com/iggykimi/Arknights-Base/issues">Report an issue</a></footer>
+</body></html>

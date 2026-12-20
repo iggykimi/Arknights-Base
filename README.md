@@ -1,5 +1,9 @@
 # Arknights-Base
 
+**[Open the interactive RIIC team planner](https://iggykimi.github.io/Arknights-Base/)**
+
+The browser tool compares one or two rooms of the same product using the two published rosters and neutral cross-room bonuses. After preparing the workbook and game data, run `python -m scripts.web_teams` to refresh the team tables in `docs/`. Use the full solver below for shifts and base-wide staffing.
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A planner that reads a player's Arknights roster and picks, with mixed-integer linear programming,
