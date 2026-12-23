@@ -151,18 +151,61 @@ def evaluate_plan(plan: Plan, r: Roster) -> tuple[Output, Output]:
     return a, b
 
 
-def _teams(r: Roster, ctx: Context, available: set[str]):
+@dataclass
+class _PlanCache:
+    """Per-build_plan exact memoization for teams, CC buffs, and production MILPs."""
+
+    teams: dict[tuple, tuple] = field(default_factory=dict)
+    prod: dict[tuple, tuple] = field(default_factory=dict)
+    cc: dict[tuple[str, ...], object] = field(default_factory=dict)
+
+
+def _teams_ctx_key(r: Roster, ctx: Context, fac_set: set[str], tp_set: set[str]) -> tuple:
+    """Projection of Context onto the exact fields read by fac_pct / tp_result."""
+    has_auto_pp = (
+        "Weedy" in fac_set
+        or "Eunectes" in fac_set
+        or ("Passenger" in fac_set and r.has("Passenger", 2))
+        or ("Windflit" in fac_set and r.has("Windflit", 2))
+    )
+    return (
+        ctx.settings,
+        ctx.cc.fac,
+        ctx.cc.gold_fac,
+        ctx.cc.tp,
+        ctx.cc.tp_siracusa,
+        ctx.pp_count if has_auto_pp else 0,
+        min(5, ctx.rhine_in_base) if ("Nasti" in fac_set and r.has("Nasti", 2)) else 0,
+        ctx.gummy_in_tp if ("Leto" in fac_set and r.has("Leto", 2)) else False,
+        min(3, ctx.bsw_in_base) if ("Almond" in fac_set and r.has("Almond", 2)) else 0,
+        ctx.ines_working if "Hoederer" in tp_set else False,
+        ctx.w_working if ("Hoederer" in tp_set and r.has("Hoederer", 2)) else False,
+        ctx.vigil_in_base if "Bellone" in tp_set else False,
+        ctx.gold_facs if "Pozëmka" in tp_set else 0,
+        min(4, ctx.durins_in_base) if ("Pozëmka" in tp_set and r.has("Pozëmka", 2)) else 0,
+        ctx.recipe_types if ("Quartz" in tp_set and r.has("Quartz", 1)) else 0,
+        min(10, ctx.elite_facilities) if ("Mantra" in tp_set and r.has("Mantra", 2)) else 0,
+    )
+
+
+def _teams(r: Roster, ctx: Context, available: set[str], cache: _PlanCache | None = None):
     """Candidate (kind, team, value per day, TPResult) for one shift's context."""
-    fac_pool = sorted(r.in_facility("FAC") & available)
-    tp_pool = r.in_facility("TP") & available
+    fac_set = r.in_facility("FAC") & available
+    tp_set = r.in_facility("TP") & available
     if r.has("Morgan", 2):
-        tp_pool |= GLASGOW & available & set(r.owned)  # skill-less partners for Morgan
+        tp_set = tp_set | (GLASGOW & available & set(r.owned))  # skill-less partners for Morgan
+    fac_pool = tuple(sorted(fac_set))
+    tp_pool = tuple(sorted(tp_set))
+    if cache is not None:
+        key = (fac_pool, tp_pool, _teams_ctx_key(r, ctx, fac_set, tp_set))
+        if key in cache.teams:
+            return cache.teams[key]
     teams = []
     for team in combinations(fac_pool, 3):
         for product, per_day in (("Gold", GOLD_PER_DAY), ("EXP", EXP_PER_DAY)):
             value = per_day * (1 + fac_pct(team, product, r, ctx) / 100)
             teams.append((product, team, value, None))
-    for team in combinations(sorted(tp_pool), 3):
+    for team in combinations(tp_pool, 3):
         if res := tp_result(team, r, ctx):
             teams.append(("TP", team, res.lmd, res))
     s = ctx.settings
@@ -170,7 +213,10 @@ def _teams(r: Roster, ctx: Context, available: set[str]):
         _diverse([t for t in teams if t[0] == kind], n)
         for kind, n in (("Gold", s.fac_count), ("EXP", s.fac_count), ("TP", s.tp_count))
     ]
-    return [t for kind in by_kind for t in kind]
+    out = tuple(t for kind in by_kind for t in kind)
+    if cache is not None:
+        cache.teams[key] = out
+    return out
 
 
 def _solve_production(
@@ -180,25 +226,59 @@ def _solve_production(
     drones: list[float],
     seed: bool = False,
     allow_fiammetta: bool = False,
+    cache: _PlanCache | None = None,
 ) -> tuple[list[tuple[list[tuple[tuple[str, ...], str]], list[tuple[str, ...]]]], str | None]:
     """Best FAC and TP teams for every shift at once, as an integer program.
 
-    One binary per candidate team and shift. Continuous variables per TP team
-    track natural LMD sold and additive drone-days; per-shift continuous
-    variables track drone-days sent to Gold FACs and EXP FACs. All shifts share
-    one Pure Gold depot. When ``allow_fiammetta`` is True, at most one operator
-    may work in both shifts (refreshed every 12 h by Fiammetta in a Dormitory).
+    One binary per candidate team and shift. Continuous variables aggregated per
+    (shift, TP multiplier/gold-rate profile) track natural LMD sold and additive
+    drone-days; per-shift continuous variables track drone-days sent to Gold FACs
+    and EXP FACs. All shifts share one Pure Gold depot. When ``allow_fiammetta``
+    is True, at most one operator may work in both shifts (refreshed every 12 h
+    by Fiammetta in a Dormitory).
     """
     s = ctxs[0].settings
     n_sh = len(ctxs)
-    teams = [(k, *t) for k, ctx in enumerate(ctxs) for t in _teams(r, ctx, available)]
+    shift_teams = [_teams(r, ctx, available, cache) for ctx in ctxs]
+    gap = SEED_GAP if seed else MIP_GAP
+    cache_key = None
+    if cache is not None:
+        t_ids = tuple(id(st) for st in shift_teams)
+        rdrones = tuple(round(d, 9) for d in drones)
+        cache_key = (t_ids, rdrones, seed, allow_fiammetta, gap, s)
+        if cache_key in cache.prod:
+            out, fiam_target = cache.prod[cache_key]
+            return [(list(f), list(t)) for f, t in out], fiam_target
+        if n_sh == 2:
+            rev_key = (
+                (t_ids[1], t_ids[0]),
+                (rdrones[1], rdrones[0]),
+                seed,
+                allow_fiammetta,
+                gap,
+                s,
+            )
+            if rev_key in cache.prod:
+                out, fiam_target = cache.prod[rev_key]
+                return [(list(f), list(t)) for f, t in (out[1], out[0])], fiam_target
+
+    teams = [(k, *t) for k, st in enumerate(shift_teams) for t in st]
     n = len(teams)
     tp_idx = [i for i, t in enumerate(teams) if t[1] == "TP"]
-    y_col = {i: n + j for j, i in enumerate(tp_idx)}  # natural LMD sold by TP i
-    dtp_col = {i: n + len(tp_idx) + j for j, i in enumerate(tp_idx)}  # drone-days on TP i
-    dgold_col = {k: n + 2 * len(tp_idx) + k for k in range(n_sh)}
-    dexp_col = {k: n + 2 * len(tp_idx) + n_sh + k for k in range(n_sh)}
-    base_vars = n + 2 * len(tp_idx) + 2 * n_sh
+    # Group TP teams by (shift, exact order-value profile): mathematically identical to
+    # per-team y/dtp variables while shrinking rows from ~7,000 to ~300.
+    tp_groups: dict[tuple[int, float, float], list[int]] = {}
+    for i in tp_idx:
+        tr = teams[i][4]
+        tp_groups.setdefault((teams[i][0], tr.mult, tr.lmd_per_gold), []).append(i)
+    group_keys = list(tp_groups)
+    n_grp = len(group_keys)
+
+    y_col = {g: n + j for j, g in enumerate(group_keys)}  # natural LMD sold by TP profile g
+    dtp_col = {g: n + n_grp + j for j, g in enumerate(group_keys)}  # drone-days on TP profile g
+    dgold_col = {k: n + 2 * n_grp + k for k in range(n_sh)}
+    dexp_col = {k: n + 2 * n_grp + n_sh + k for k in range(n_sh)}
+    base_vars = n + 2 * n_grp + 2 * n_sh
 
     per_op_shift: dict[tuple[str, int], list[int]] = {}
     per_op_all: dict[str, list[int]] = {}
@@ -219,9 +299,10 @@ def _solve_production(
     for i, (_, kind, _, value, _) in enumerate(teams):
         if kind == "EXP":
             c[i] = -value * s.exp_weight
-    for i in tp_idx:
-        c[y_col[i]] = -1.0
-        c[dtp_col[i]] = -teams[i][4].drone_lmd
+    for g in group_keys:
+        tr0 = teams[tp_groups[g][0]][4]
+        c[y_col[g]] = -1.0
+        c[dtp_col[g]] = -tr0.drone_lmd
     for k in range(n_sh):
         c[dexp_col[k]] = -EXP_PER_DAY * s.exp_weight
 
@@ -261,9 +342,10 @@ def _solve_production(
         add([(i, 1.0) for i in tp_i], 0.0, float(s.tp_count))
 
         budget = d_budgets[k]
+        k_groups = [g for g in group_keys if g[0] == k]
         # Drone budget for shift k (additive base days across TPs, Gold FAC, EXP FAC)
         add(
-            [(dtp_col[i], 1.0) for i in tp_i] + [(dgold_col[k], 1.0), (dexp_col[k], 1.0)],
+            [(dtp_col[g], 1.0) for g in k_groups] + [(dgold_col[k], 1.0), (dexp_col[k], 1.0)],
             0.0,
             budget,
         )
@@ -277,19 +359,20 @@ def _solve_production(
         g1 = [(i, -1.0) for i, t in enumerate(teams) if t[0] == 1 and t[1] == "Gold"]
         add(g0 + g1, 0.0, 0.0)
 
-    # TP natural capacity and drone activation
-    for i in tp_idx:
-        k = teams[i][0]
-        add([(y_col[i], 1.0), (i, -teams[i][3])], -np.inf, 0.0)
-        add([(dtp_col[i], 1.0), (i, -d_budgets[k])], -np.inf, 0.0)
+    # TP natural capacity and drone activation aggregated by (shift, profile)
+    for g in group_keys:
+        k = g[0]
+        grp = tp_groups[g]
+        add([(y_col[g], 1.0)] + [(i, -teams[i][3]) for i in grp], -np.inf, 0.0)
+        add([(dtp_col[g], 1.0)] + [(i, -d_budgets[k]) for i in grp], -np.inf, 0.0)
 
     # Shared Pure Gold depot across shifts: total gold sold <= total gold made + stockpile burn
     gold_entries = [(i, -t[3]) for i, t in enumerate(teams) if t[1] == "Gold"]
     gold_entries += [(dgold_col[k], -GOLD_PER_DAY) for k in range(n_sh)]
-    for i in tp_idx:
-        tr = teams[i][4]
-        gold_entries.append((y_col[i], 1.0 / tr.lmd_per_gold))
-        gold_entries.append((dtp_col[i], tr.drone_gold))
+    for g in group_keys:
+        tr0 = teams[tp_groups[g][0]][4]
+        gold_entries.append((y_col[g], 1.0 / tr0.lmd_per_gold))
+        gold_entries.append((dtp_col[g], tr0.drone_gold))
     add(gold_entries, -np.inf, n_sh * s.gold_stockpile_burn)
 
     integrality = np.zeros(n_vars)
@@ -309,7 +392,7 @@ def _solve_production(
         # Within 0.1% of the optimum is far below the guide's own rounding. The gap,
         # not the clock, ends the solve: a time limit made the plan depend on how
         # busy the machine was. TIME_LIMIT is only a safety net and warns below.
-        options={"mip_rel_gap": SEED_GAP if seed else MIP_GAP, "time_limit": TIME_LIMIT},
+        options={"mip_rel_gap": gap, "time_limit": TIME_LIMIT},
     )
     if res.x is None:
         raise RuntimeError(f"MILP failed: {res.message}")
@@ -328,6 +411,8 @@ def _solve_production(
         s1 = {o for t, _ in out[1][0] for o in t} | {o for t in out[1][1] for o in t}
         if not (fiam_target in s0 and fiam_target in s1):
             fiam_target = None
+    if cache is not None and cache_key is not None:
+        cache.prod[cache_key] = ([(list(f), list(t)) for f, t in out], fiam_target)
     return out, fiam_target
 
 
@@ -366,17 +451,32 @@ def _diverse(teams: list[tuple[str, tuple[str, ...], float]], per_shift: int) ->
     return list(kept.values())
 
 
-def _cc_options(r: Roster, ctx: Context, available: set[str], facs, tps, drone: float) -> list:
+def _cc_options(
+    r: Roster,
+    ctx: Context,
+    available: set[str],
+    facs,
+    tps,
+    drone: float,
+    cache: _PlanCache | None = None,
+) -> list:
     """(score, CC) for every distinct set of productive CC buffs, best first.
 
     Of the CCs giving the same production buffs only the first is kept: fewer
     and earlier members."""
     s = ctx.settings
     cands = [o for o in CC_PRODUCTIVE if o in available and r.has(o)]
+    cc_cache = cache.cc if cache is not None else None
     options: dict = {}
     for size in range(6):
         for cc in combinations(cands, size):
-            b = cc_buffs(cc, r, s)
+            if cc_cache is not None:
+                b = cc_cache.get(cc)
+                if b is None:
+                    b = cc_buffs(cc, r, s)
+                    cc_cache[cc] = b
+            else:
+                b = cc_buffs(cc, r, s)
             # Key by production-relevant CC buffs so different support buffs don't explode options.
             key = (b.fac, b.gold_fac, b.tp, b.tp_siracusa, b.kaltsit, b.eunectes_pp)
             if key in options:
@@ -406,10 +506,17 @@ def _pair_value(r: Roster, ctxs: list[Context], production, drones: list[float],
     return sum(o.value for o in allocate_shifts(data, s))
 
 
-def _best_ccs(r: Roster, ctxs: list[Context], available: set[str], production, drones) -> list:
+def _best_ccs(
+    r: Roster,
+    ctxs: list[Context],
+    available: set[str],
+    production,
+    drones,
+    cache: _PlanCache | None = None,
+) -> list:
     """Productive CCs of both shifts, chosen together under the shared-depot model."""
     opts = [
-        _cc_options(r, ctx, available, facs, tps, d)
+        _cc_options(r, ctx, available, facs, tps, d, cache)
         for ctx, (facs, tps), d in zip(ctxs, production, drones)
     ]
     best = (-1.0, ((), ()))
@@ -417,7 +524,7 @@ def _best_ccs(r: Roster, ctxs: list[Context], available: set[str], production, d
         other = 1 - first
         for _, cc in opts[first][:CC_TOP]:
             ctx, (facs, tps) = ctxs[other], production[other]
-            rest_opts = _cc_options(r, ctx, available - set(cc), facs, tps, drones[other])
+            rest_opts = _cc_options(r, ctx, available - set(cc), facs, tps, drones[other], cache)
             for _, cc2 in rest_opts[:CC_TOP]:
                 pair = (cc, cc2) if first == 0 else (cc2, cc)
                 val = _pair_value(r, ctxs, production, drones, pair)
@@ -586,7 +693,12 @@ def _dorm_extras(
 
 
 def _round(
-    plan: Plan, r: Roster, pool: set[str], seed: bool, allow_fiammetta: bool
+    plan: Plan,
+    r: Roster,
+    pool: set[str],
+    seed: bool,
+    allow_fiammetta: bool,
+    cache: _PlanCache | None = None,
 ) -> tuple[list[Shift], str | None]:
     """Production for the CC/PP of ``plan``, then PP, CC, RR and HR around it."""
     shifts = [plan.a, plan.b]
@@ -594,13 +706,13 @@ def _round(
     drones = [sum(pp_pct(o, r, c) for o in sh.pps) for sh, c in zip(shifts, ctxs)]
     available = pool - set(plan.a.cc) - set(plan.b.cc)
     production, fiam_target = _solve_production(
-        r, ctxs, available, drones, seed=seed, allow_fiammetta=allow_fiammetta
+        r, ctxs, available, drones, seed=seed, allow_fiammetta=allow_fiammetta, cache=cache
     )
     used = {o for facs, tps in production for t in [*(t for t, _ in facs), *tps] for o in t}
     pps = _best_pps(r, ctxs, production, pool, used)
     used |= {o for pp in pps for o in pp}
     drones = [sum(pp_pct(o, r, c) for o in pp) for pp, c in zip(pps, ctxs)]
-    ccs = _best_ccs(r, ctxs, pool - used, production, drones)
+    ccs = _best_ccs(r, ctxs, pool - used, production, drones, cache)
     used |= {o for cc in ccs for o in cc}
     new = []
     for (facs, tps), ctx, pp, cc in zip(production, ctxs, pps, ccs):
@@ -640,12 +752,13 @@ def _converge(
     rounds: int,
     seed: bool,
     allow_fiammetta: bool,
+    cache: _PlanCache | None = None,
 ):
     """(value, snapshot) of the best round; rounds can cycle so the best seen is kept."""
     best = (-1.0, ([plan.a, plan.b], plan.fiammetta_target, plan.dorms, plan.dorm_extras, plan.workshop))
     for round_ in range(rounds):
         new, fiam_target = _round(
-            plan, r, pool, seed=seed and round_ == 0, allow_fiammetta=allow_fiammetta
+            plan, r, pool, seed=seed and round_ == 0, allow_fiammetta=allow_fiammetta, cache=cache
         )
         same = new == [plan.a, plan.b] and fiam_target == plan.fiammetta_target
         plan.a, plan.b = new
@@ -676,14 +789,35 @@ def build_plan(r: Roster, s: Settings, rounds: int = 6) -> Plan:
     if allow_fiam:
         pool -= {"Fiammetta"}
 
+    cache = _PlanCache()
     # Production and CC are chosen in turns, and where that stops depends on where
     # it starts: a second start swaps the shifts' CCs (a band can be worth more in
     # the other shift). The best plan seen is kept.
-    best = _converge(plan, r, everyone, pool, keep_ws, rounds, seed=True, allow_fiammetta=allow_fiam)
+    best = _converge(
+        plan,
+        r,
+        everyone,
+        pool,
+        keep_ws,
+        rounds,
+        seed=True,
+        allow_fiammetta=allow_fiam,
+        cache=cache,
+    )
     (sa, sb), fiam, dorms, extras, ws = best[1]
     plan.a, plan.b = replace(sa, cc=sb.cc), replace(sb, cc=sa.cc)
     plan.fiammetta_target, plan.dorms, plan.dorm_extras, plan.workshop = fiam, dorms, extras, ws
-    best2 = _converge(plan, r, everyone, pool, keep_ws, rounds, seed=False, allow_fiammetta=allow_fiam)
+    best2 = _converge(
+        plan,
+        r,
+        everyone,
+        pool,
+        keep_ws,
+        rounds,
+        seed=False,
+        allow_fiammetta=allow_fiam,
+        cache=cache,
+    )
     best = max(best, best2, key=lambda b: b[0])
     (plan.a, plan.b), plan.fiammetta_target, plan.dorms, plan.dorm_extras, plan.workshop = best[1]
 

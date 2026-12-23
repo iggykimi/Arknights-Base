@@ -175,6 +175,11 @@ class Roster:
             tiers = [s.elite for s in active if fac == "TP" and _BETTER_ORDERS.search(s.text)]
             if tiers and op not in ("Shamare", "Texas"):
                 self.better_orders[op] = 2 if max(tiers) >= 2 else 0
+        self._effects_cache: dict[tuple[str, str], tuple[Effect, ...]] = {}
+        self._fac_cache: dict[
+            tuple[str, str], tuple[float, float, int, int, int, int, bool, bool]
+        ] = {}
+        self._tp_cache: dict[str, tuple[float, bool, bool, bool, bool, bool]] = {}
 
     def elite(self, op: str) -> int:
         o = self.owned.get(op)
@@ -192,10 +197,14 @@ class Roster:
             return o.elite > elite
         return level is None or (o.level or 0) >= level
 
-    def effects(self, op: str, facility: str) -> list[Effect]:
+    def effects(self, op: str, facility: str) -> tuple[Effect, ...]:
         """Parsed effects, keeping per in-game buff slot only the highest unlocked promotion."""
+        cache_key = (op, facility)
+        cached = self._effects_cache.get(cache_key)
+        if cached is not None:
+            return cached
         best: dict[tuple, tuple[tuple[int, int], Effect]] = {}
-        for s in self.active.get((op, facility), []):
+        for s in self.active.get(cache_key, []):
             if s.effect is None:
                 continue
             if s.slot is not None:
@@ -214,7 +223,63 @@ class Roster:
             rank = (s.elite, s.level or 0)
             if key not in best or rank > best[key][0]:
                 best[key] = (rank, s.effect)
-        return [e for _, e in best.values()]
+        res = tuple(e for _, e in best.values())
+        self._effects_cache[cache_key] = res
+        return res
+
+    def fac_info(
+        self, op: str, product: str
+    ) -> tuple[float, float, int, int, int, int, bool, bool]:
+        """Static per-operator FAC stats: (pct, plain_pos, std, rhine, metal, cap, auto, special)."""
+        key = (op, product)
+        cached = self._fac_cache.get(key)
+        if cached is not None:
+            return cached
+        pct = plain_pos = 0.0
+        std = rhine = metal = cap = 0
+        for e in self.effects(op, "FAC"):
+            if e.product in (None, product):
+                pct += e.pct
+                if e.pct > 0:
+                    plain_pos += e.pct
+                    if e.tag == "Standard":
+                        std += 1
+                    elif e.tag == "Rhine Tech":
+                        rhine += 1
+                    elif e.tag == "Metalwork":
+                        metal += 1
+            if e.cap and e.cap_product in (None, product):
+                cap += e.cap
+        info = (
+            pct,
+            plain_pos,
+            std,
+            rhine,
+            metal,
+            cap,
+            _has_automation(op, self),
+            op in _FAC_SPECIAL_OPS,
+        )
+        self._fac_cache[key] = info
+        return info
+
+    def tp_info(self, op: str) -> tuple[float, bool, bool, bool, bool, bool]:
+        """Static per-operator TP stats: (base_pct, special, siracusa, proviso, closure, shamare)."""
+        cached = self._tp_cache.get(op)
+        if cached is not None:
+            return cached
+        is_special = op in _TP_SPECIAL_OPS
+        base_pct = 0.0 if is_special else sum(x.pct for x in self.effects(op, "TP"))
+        info = (
+            base_pct,
+            is_special,
+            op in SIRACUSA,
+            op == "Proviso" and self.has("Proviso"),
+            op == "Closure" and self.has("Closure", 2),
+            op == "Shamare" and self.has("Shamare", 2),
+        )
+        self._tp_cache[op] = info
+        return info
 
     def in_facility(self, facility: str) -> set[str]:
         return {op for op, f in self.active if f == facility}
@@ -339,47 +404,64 @@ def _automation_pct(op: str, team, product: str, r: Roster, ctx: "Context") -> f
     return 0.0
 
 
+_FAC_SPECIAL_OPS = frozenset({
+    "Mizuki", "Dorothy", "Purestream", "Totter", "Minimalist",
+    "Bryophyta", "Thorns Alter", "Nasti", "Leto", "Miss Christine",
+    "Fang Alter", "Almond", "Viy",
+})  # fmt: skip
+
+_TP_SPECIAL_OPS = frozenset({
+    "Kichisei", "Archetto", "Hoederer", "Bellone", "Pozëmka",
+    "Lemuen", "Quartz", "Underflow", "Texas", "Exusiai Alter",
+    "Vigil", "Mitm", "Morgan", "Vina Victoria", "Mantra", "Snowsant",
+})  # fmt: skip
+
+
 def fac_pct(team: tuple[str, ...], product: str, r: Roster, ctx: "Context") -> float:
     """Productivity of a lvl 3 FAC making ``product``, innate and CC included."""
     total = FAC_INNATE + ctx.cc.fac + (ctx.cc.gold_fac if product == "Gold" else 0)
-    if any(_has_automation(op, r) for op in team):
+    infos = [r.fac_info(op, product) for op in team]
+    if any(info[6] for info in infos):
         return total + sum(_automation_pct(op, team, product, r, ctx) for op in team)
 
-    caps: dict[str, int] = {}
     standard = rhine_tech = metalwork = 0
-    for op in team:
-        for e in r.effects(op, "FAC"):
-            if e.product in (None, product):
-                total += e.pct
-                standard += e.tag == "Standard" and e.pct > 0
-                rhine_tech += e.tag == "Rhine Tech" and e.pct > 0
-                metalwork += e.tag == "Metalwork" and e.pct > 0
-            if e.cap and e.cap_product in (None, product):
-                caps[op] = caps.get(op, 0) + e.cap
-    for op in team:
-        total += _fac_special(op, team, product, r, ctx, standard, rhine_tech, metalwork)
+    has_special = False
+    for info in infos:
+        total += info[0]
+        standard += info[2]
+        rhine_tech += info[3]
+        metalwork += info[4]
+        if info[7]:
+            has_special = True
+    if has_special:
+        for op, info in zip(team, infos):
+            if info[7]:
+                total += _fac_special(op, team, product, r, ctx, standard, rhine_tech, metalwork)
 
     if "Waai Fu" in team and r.has("Waai Fu", 2):
         # FAC!B315: +5% per 5% the others give (excluding facility-count skills), max +40%.
         plain = 0.0
-        for o in team:
+        for o, info in zip(team, infos):
             if o == "Waai Fu":
                 continue
-            plain += sum(
-                e.pct
-                for e in r.effects(o, "FAC")
-                if e.product in (None, product) and e.pct > 0
-            )
-            if o not in ("Purestream", "Minimalist", "Viy", "Thorns Alter"):
-                plain += max(0.0, _fac_special(o, team, product, r, ctx, standard, rhine_tech, metalwork))
+            plain += info[1]
+            if info[7] and o not in ("Purestream", "Minimalist", "Viy", "Thorns Alter"):
+                plain += max(
+                    0.0, _fac_special(o, team, product, r, ctx, standard, rhine_tech, metalwork)
+                )
         total += min(40, 5 * (plain // 5))
-    if "Astgenne Alter" in team and r.has("Astgenne Alter"):
-        caps["Astgenne Alter"] = caps.get("Astgenne Alter", 0) + 5 * rhine_tech  # FAC!J180
     # Game text: Bubble's skill "does not stack with Recycling and takes priority over it".
     if "Bubble" in team and r.has("Bubble", 1):
-        total += sum(3 * c if c > 16 else c for c in caps.values())  # FAC!B108
+        ast = r.has("Astgenne Alter")
+        for o, info in zip(team, infos):
+            c = info[5] + (5 * rhine_tech if o == "Astgenne Alter" and ast else 0)  # FAC!J180
+            if c:
+                total += 3 * c if c > 16 else c  # FAC!B108
     elif "Vermeil" in team and r.has("Vermeil", 1):
-        total += 2 * sum(caps.values())  # FAC!B33: +2% per CAP from self and others
+        cap_sum = sum(info[5] for info in infos)
+        if "Astgenne Alter" in team and r.has("Astgenne Alter"):
+            cap_sum += 5 * rhine_tech  # FAC!J180
+        total += 2 * cap_sum  # FAC!B33: +2% per CAP from self and others
     return total
 
 
@@ -458,9 +540,10 @@ class TPResult:
 def tp_result(team: tuple[str, ...], r: Roster, ctx: "Context") -> TPResult | None:
     """None when the team breaks a rule (Proviso with Tequila, two order manipulators)."""
     base = TP_INNATE + ctx.cc.tp
-    proviso = "Proviso" in team and r.has("Proviso")
-    closure = "Closure" in team and r.has("Closure", 2)
-    shamare = "Shamare" in team and r.has("Shamare", 2)
+    infos = [r.tp_info(op) for op in team]
+    proviso = any(info[3] for info in infos)
+    closure = any(info[4] for info in infos)
+    shamare = any(info[5] for info in infos)
     if proviso + closure + shamare > 1:
         return None
     if proviso and any(o == "Tequila" or o in r.better_orders for o in team):
@@ -479,8 +562,11 @@ def tp_result(team: tuple[str, ...], r: Roster, ctx: "Context") -> TPResult | No
         gold_mult = (110 + SHAMARE_TEAM[(None, bib)]) / 200
         return TPResult(base + 90.0, mult, LMD_PER_GOLD * mult / gold_mult)
 
-    siracusa_bonus = ctx.cc.tp_siracusa * sum(1 for o in team if o in SIRACUSA)
-    pct = base + siracusa_bonus + sum(_tp_pct(op, team, r, ctx) for op in team)
+    pct = base
+    if ctx.cc.tp_siracusa:
+        pct += ctx.cc.tp_siracusa * sum(info[2] for info in infos)
+    for op, info in zip(team, infos):
+        pct += _tp_pct(op, team, r, ctx) if info[1] else info[0]
     if proviso:
         return TPResult(pct, PROVISO_MULT[2 if r.has("Proviso", 2) else 0], LMD_PER_GOLD)
     if closure:
